@@ -586,7 +586,7 @@ button, input { font: inherit; color: inherit; }
       const num = document.createElement("span"); num.className = "day-num"; num.textContent = String(d);
       top.appendChild(num);
       if (shown.length > 0) {
-        const cnt = document.createElement("span"); cnt.className = "day-count"; cnt.textContent = shown.length + "명";
+        const cnt = document.createElement("span"); cnt.className = "day-count"; cnt.textContent = String(shown.length);
         top.appendChild(cnt);
       }
       cell.appendChild(top);
