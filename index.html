@@ -141,11 +141,14 @@ button, input { font: inherit; color: inherit; }
   font-size: 14px; font-weight: 700; color: var(--ink);
 }
 .me-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.me-actions { display: flex; gap: 6px; }
+.me-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .mini-btn {
   min-height: 32px; padding: 0 11px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--surface);
   font-size: 12px; font-weight: 600; color: var(--ink-muted); cursor: pointer;
+}
+.mini-btn.active {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
 }
 .mini-btn:disabled { opacity: 0.5; cursor: default; }
 
@@ -302,6 +305,7 @@ button, input { font: inherit; color: inherit; }
   <div class="me-bar">
     <span class="me-pill"><span class="me-dot"></span><span id="meDisplay">멤버</span></span>
     <div class="me-actions">
+      <button type="button" class="mini-btn" id="myOnlyBtn" aria-pressed="false">내 일정만</button>
       <button type="button" class="mini-btn" id="switchMeBtn">이름 변경</button>
       <button type="button" class="mini-btn" id="refreshBtn">새로고침</button>
     </div>
@@ -387,6 +391,7 @@ button, input { font: inherit; color: inherit; }
   let currentMonthIdx = 0;
   let selectedDate = "2026-12-24";
   let activeFilter = "전체";
+  let myOnly = false;
   let meId = localStorage.getItem("swaro_me") || "";
   let draftResort = "지산";
   let draftSlot = "주간";
@@ -529,6 +534,11 @@ button, input { font: inherit; color: inherit; }
     document.getElementById("statTotal").textContent = String(plans.length);
     document.getElementById("meDisplay").textContent = meObj ? meObj.name + "님" : "멤버";
 
+    if (myOnly && !hasValidMe()) myOnly = false;
+    const myOnlyBtn = document.getElementById("myOnlyBtn");
+    myOnlyBtn.classList.toggle("active", myOnly);
+    myOnlyBtn.setAttribute("aria-pressed", myOnly ? "true" : "false");
+
     const filterStrip = document.getElementById("filterStrip");
     filterStrip.textContent = "";
     ["전체"].concat(RESORTS.map(r => r.id)).forEach(id => {
@@ -573,7 +583,10 @@ button, input { font: inherit; color: inherit; }
       const cell = document.createElement("button");
       cell.type = "button";
       const allPlans = pmap[ds] || [];
-      const shown = activeFilter === "전체" ? allPlans : allPlans.filter(p => p.resort === activeFilter);
+      const shown = allPlans.filter(p =>
+        (activeFilter === "전체" || p.resort === activeFilter) &&
+        (!myOnly || p.memberId === meId)
+      );
       const hasMe = shown.some(p => p.memberId === meId);
 
       cell.className = "day-cell"
@@ -614,10 +627,15 @@ button, input { font: inherit; color: inherit; }
 
     const detailRiders = document.getElementById("detailRiders");
     detailRiders.textContent = "";
-    const filteredDayPlans = (pmap[selectedDate] || []).filter(p => activeFilter === "전체" || p.resort === activeFilter);
+    const filteredDayPlans = (pmap[selectedDate] || []).filter(p =>
+      (activeFilter === "전체" || p.resort === activeFilter) &&
+      (!myOnly || p.memberId === meId)
+    );
     if (filteredDayPlans.length === 0) {
       const emp = document.createElement("div"); emp.className = "empty-state";
-      emp.textContent = "아직 출격 등록한 멤버가 없어요. 첫 번째로 깃발 꽂아보세요!";
+      emp.textContent = myOnly
+        ? "이 날짜엔 내 출격 일정이 없어요. 아래에서 등록해 보세요!"
+        : "아직 출격 등록한 멤버가 없어요. 첫 번째로 깃발 꽂아보세요!";
       detailRiders.appendChild(emp);
     } else {
       const wrap = document.createElement("div"); wrap.className = "group-list";
@@ -706,6 +724,14 @@ button, input { font: inherit; color: inherit; }
   document.getElementById("unlockBtn").addEventListener("click", () => unlock(document.getElementById("codeInput").value.trim(), false));
   document.getElementById("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlock(e.target.value.trim(), false); });
   document.getElementById("searchMember").addEventListener("input", renderPickList);
+  document.getElementById("myOnlyBtn").addEventListener("click", () => {
+    if (!myOnly && !hasValidMe()) {
+      showToast("먼저 본인 이름을 선택해 주세요");
+      return;
+    }
+    myOnly = !myOnly;
+    render();
+  });
   document.getElementById("switchMeBtn").addEventListener("click", () => {
     document.getElementById("searchMember").value = "";
     openGateStep("pick");
