@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스와러브스키 출격 캘린더</title>
+<meta name="theme-color" content="#0d2138">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="스와러브스키">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<style>
+:root {
+  --bg: #edf3f8;
+  --surface: #ffffff;
+  --surface-alt: #e3ecf4;
+  --ink: #0e2238;
+  --ink-muted: #4b6178;
+  --line: #d2dee9;
+  --accent: #0057b8;
+  --accent-ink: #ffffff;
+  --today-ring: #ff5a1f;
+  --danger: #c62828;
+  --shadow: 0 2px 10px rgba(14, 34, 56, 0.06);
+  --r-jisan: #0066cc;
+  --r-konjiam: #00897b;
+  --r-vivaldi: #e05a00;
+  --r-high1: #6b3fa0;
+  --r-phoenix: #1e8449;
+  --r-yongpyong: #c62828;
+  --r-welli: #b58500;
+  --r-o2: #0097a7;
+  --r-etc: #475569;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1420;
+    --surface: #132032;
+    --surface-alt: #1b2c42;
+    --ink: #f0f6fb;
+    --ink-muted: #9eb4ca;
+    --line: #273c56;
+    --accent: #3d95ff;
+    --accent-ink: #071322;
+    --today-ring: #ff7a45;
+    --danger: #ff6b6b;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    --r-jisan: #4da3ff;
+    --r-konjiam: #2cc7b7;
+    --r-vivaldi: #ff8a3d;
+    --r-high1: #b088f0;
+    --r-phoenix: #4fd180;
+    --r-yongpyong: #ff6b6b;
+    --r-welli: #f0c238;
+    --r-o2: #26c6da;
+    --r-etc: #94a3b8;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  line-height: 1.45; overflow-x: hidden;
+}
+body { padding-bottom: 32px; }
+button, input { font: inherit; color: inherit; }
+
+/* Lock / Pick-Me Gate */
+.gate {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.gate-card {
+  width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 22px; overflow: hidden; box-shadow: var(--shadow);
+}
+.gate-banner {
+  height: 168px; background: #0d2138 url("banner.jpg") center 28% / cover no-repeat;
+  position: relative;
+}
+.gate-banner::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10,26,46,0.08), rgba(10,26,46,0.74));
+}
+.gate-banner-text {
+  position: absolute; left: 18px; bottom: 14px; z-index: 1; color: #fff;
+}
+.gate-banner-text h1 { margin: 0; font-size: 22px; font-weight: 800; }
+.gate-banner-text p { margin: 2px 0 0; font-size: 12px; opacity: 0.92; }
+.gate-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+.gate-err { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; }
+.pick-list {
+  max-height: 248px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px; padding: 2px 0;
+}
+.pick-name {
+  min-height: 42px; padding: 0 6px; border-radius: 10px; border: 1.5px solid var(--line);
+  background: var(--bg); font-size: 14px; font-weight: 600; cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pick-name:hover, .pick-name:active {
+  border-color: var(--accent); background: var(--surface-alt);
+}
+.pick-name.selected {
+  background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+}
+.pick-divider {
+  border-top: 1px solid var(--line); padding-top: 10px; margin-top: 2px;
+  display: flex; gap: 8px;
+}
+
+/* App Shell */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 14px 14px 0; display: none; }
+.wrap.show { display: block; }
+.hero {
+  position: relative; border-radius: 20px; overflow: hidden;
+  background: #0d2138 url("banner.jpg") center 28% / cover no-repeat;
+  min-height: 164px; display: flex; align-items: flex-end; box-shadow: var(--shadow); margin-bottom: 10px;
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10,26,46,0.12) 0%, rgba(10,26,46,0.82) 100%);
+}
+.hero-inner {
+  position: relative; z-index: 1; width: 100%; padding: 16px 18px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; color: #fff;
+}
+.hero-title { margin: 0; font-size: clamp(22px, 5.5vw, 30px); font-weight: 800; line-height: 1.1; }
+.hero-sub { margin: 4px 0 0; font-size: 12px; opacity: 0.9; letter-spacing: 0.04em; }
+.hero-stat { text-align: right; flex-shrink: 0; }
+.hero-stat-num { font-size: 28px; font-weight: 800; line-height: 1; }
+.hero-stat-label { font-size: 11px; opacity: 0.88; }
+
+.me-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 4px 10px;
+}
+.me-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 700; color: var(--ink);
+}
+.me-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.me-actions { display: flex; gap: 6px; }
+.mini-btn {
+  min-height: 32px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface);
+  font-size: 12px; font-weight: 600; color: var(--ink-muted); cursor: pointer;
+}
+.mini-btn:disabled { opacity: 0.5; cursor: default; }
+
+.board { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 820px) {
+  .board { grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.9fr); align-items: start; }
+  .detail-col { position: sticky; top: 14px; }
+  .hero { min-height: 204px; }
+}
+.panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow); min-width: 0;
+}
+.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; min-width: 0; }
+.strip::-webkit-scrollbar { display: none; }
+
+.input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 15px;
+}
+.input:focus { outline: none; border-color: var(--accent); }
+.btn {
+  min-height: 44px; padding: 0 16px; border-radius: 12px; border: none;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-ghost { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--line); }
+.btn-danger { background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
+
+.resort-chip {
+  flex: 0 0 auto; min-height: 38px; padding: 0 12px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--surface); font-size: 13px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.resort-chip.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+.month-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
+.month-tabs { display: flex; gap: 6px; overflow-x: auto; }
+.month-tab {
+  min-height: 40px; padding: 0 13px; border-radius: 10px; border: none;
+  background: var(--surface-alt); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.month-tab.active { background: var(--ink); color: var(--surface); }
+
+.weekdays {
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px;
+  margin-bottom: 4px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-muted);
+}
+.weekdays .sun { color: var(--danger); }
+.weekdays .sat { color: var(--accent); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.day-cell {
+  min-height: 62px; padding: 5px 4px 4px; border-radius: 12px;
+  border: 1.5px solid var(--line); background: var(--bg); cursor: pointer;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left;
+}
+.day-cell.empty { border-color: transparent; background: transparent; pointer-events: none; }
+.day-cell.today { box-shadow: inset 0 0 0 1.5px var(--today-ring); }
+.day-cell.selected { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.day-cell.has-me { background: var(--surface); }
+.day-top { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+.day-num { font-size: 14px; font-weight: 700; line-height: 1; }
+.day-cell.sun .day-num { color: var(--danger); }
+.day-cell.sat .day-num { color: var(--accent); }
+.day-count { font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 6px; background: var(--ink); color: var(--surface); }
+.day-dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
+.mini-tag { font-size: 10px; font-weight: 700; color: #fff; padding: 1px 4px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.season-mark { font-size: 9px; font-weight: 700; color: var(--today-ring); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.date-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.date-big { margin: 0; font-size: 22px; font-weight: 800; }
+.date-tag { font-size: 12px; font-weight: 700; color: var(--today-ring); }
+.group-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.group-card { border-radius: 14px; background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; }
+.group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.resort-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; }
+.group-count { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.rider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rider-row:first-of-type { border-top: none; padding-top: 0; }
+.rider-name { font-weight: 700; }
+.rider-name.is-me { color: var(--accent); }
+.rider-meta { font-size: 12px; color: var(--ink-muted); text-align: right; word-break: break-word; }
+.empty-state { padding: 16px 12px; border-radius: 14px; background: var(--bg); border: 1px dashed var(--line); text-align: center; color: var(--ink-muted); font-size: 14px; margin-bottom: 16px; }
+
+.form-section { border-top: 1.5px solid var(--line); padding-top: 14px; }
+.form-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--ink-muted); }
+.resort-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.pick-btn {
+  min-height: 44px; padding: 4px 6px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--bg); font-size: 13px; font-weight: 700; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.pick-btn.active { color: #fff; border-color: transparent; }
+.slot-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.slot-btn { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; }
+.slot-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.form-actions { display: flex; gap: 8px; margin-top: 10px; }
+.form-actions .btn-primary { flex: 1; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px);
+  background: var(--ink); color: var(--surface); padding: 10px 18px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="gate-banner">
+      <div class="gate-banner-text">
+        <h1>스와러브스키 출격 캘린더</h1>
+        <p id="gateSub">멤버 전용 · 입장 코드를 입력해 주세요</p>
+      </div>
+    </div>
+
+    <div class="gate-body" id="stepCode">
+      <input type="password" class="input" id="codeInput" placeholder="입장 코드" autocomplete="off">
+      <button type="button" class="btn btn-primary" id="unlockBtn">입장하기</button>
+      <div class="gate-err" id="gateErr"></div>
+    </div>
+
+    <div class="gate-body" id="stepPick" style="display:none;">
+      <input type="text" class="input" id="searchMember" placeholder="본인 이름 검색 (한 번만 선택하면 기억돼요)" autocomplete="off">
+      <div class="pick-list" id="pickList"></div>
+      <div class="pick-divider">
+        <input type="text" class="input" id="newMemberInput" placeholder="명단에 없으면 직접 입력" maxlength="16">
+        <button type="button" class="btn btn-ghost" id="saveMemberBtn">등록</button>
+      </div>
+      <div class="gate-err" id="pickErr"></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1 class="hero-title">스와러브스키 출격 캘린더</h1>
+        <p class="hero-sub">SWALOVESKI · 26/27 SEASON DISPATCH BOARD</p>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="statTotal">0</div>
+        <div class="hero-stat-label">등록 출격</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="me-bar">
+    <span class="me-pill"><span class="me-dot"></span><span id="meDisplay">멤버</span></span>
+    <div class="me-actions">
+      <button type="button" class="mini-btn" id="switchMeBtn">이름 변경</button>
+      <button type="button" class="mini-btn" id="refreshBtn">새로고침</button>
+    </div>
+  </div>
+
+  <div class="board">
+    <section class="panel">
+      <div class="strip" id="filterStrip" style="display:none;"></div>
+      <div class="month-bar">
+        <div class="month-tabs" id="monthTabs"></div>
+      </div>
+      <div class="weekdays">
+        <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </section>
+
+    <aside class="panel detail-col">
+      <div class="date-hero">
+        <h2 class="date-big" id="detailDateTitle">날짜 선택</h2>
+        <span class="date-tag" id="detailSeasonTag"></span>
+      </div>
+      <div id="detailRiders"></div>
+      <div class="form-section">
+        <span class="form-label" id="myFormLabel">내 출격 계획 등록</span>
+        <div class="resort-grid" id="resortPicker"></div>
+        <span class="form-label">시간대</span>
+        <div class="slot-grid" id="slotPicker"></div>
+        <input type="text" class="input" id="noteInput" placeholder="메모 (예: 오전 9시 출발, 카풀 2자리)" maxlength="40" style="width:100%;">
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" id="removePlanBtn" style="display:none;">취소</button>
+          <button type="button" class="btn btn-primary" id="savePlanBtn">출격 등록</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  "use strict";
+
+  const API_URL = "https://script.google.com/macros/s/AKfycbwP2IyaIEJVmp2BpowbzDiirqKW25PUzQ-oPQELmYcYaHNzGYuWJt_YVCfCnS8W58c/exec";
+
+  function apiCall(payload) {
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
+      redirect: "follow"
+    }).then(r => r.json());
+  }
+
+  const RESORTS = [
+    { id: "지산", colorVar: "--r-jisan" },
+    { id: "곤지암", colorVar: "--r-konjiam" },
+    { id: "비발디", colorVar: "--r-vivaldi" },
+    { id: "하이원", colorVar: "--r-high1" },
+    { id: "휘닉스", colorVar: "--r-phoenix" },
+    { id: "용평", colorVar: "--r-yongpyong" },
+    { id: "웰리힐리", colorVar: "--r-welli" },
+    { id: "오투", colorVar: "--r-o2" },
+    { id: "기타", colorVar: "--r-etc" }
+  ];
+  const SLOTS = ["오전", "오후", "주간", "야간", "미정"];
+  const MONTHS = [
+    { year: 2026, month: 12, label: "12월" },
+    { year: 2027, month: 1, label: "1월" },
+    { year: 2027, month: 2, label: "2월" },
+    { year: 2027, month: 3, label: "3월" }
+  ];
+  const SPECIAL_DATES = {
+    "2026-12-24": "지산개장",
+    "2026-12-25": "성탄절",
+    "2027-01-01": "신정"
+  };
+
+  let accessCode = localStorage.getItem("swaro_code") || "";
+  let members = [];
+  let plans = [];
+  let currentMonthIdx = 0;
+  let selectedDate = "2026-12-24";
+  let activeFilter = "전체";
+  let meId = localStorage.getItem("swaro_me") || "";
+  let draftResort = "지산";
+  let draftSlot = "주간";
+  let busy = false;
+  let toastTimer = null;
+
+  function resortColor(name) {
+    const r = RESORTS.find(x => x.id === name);
+    return r ? "var(" + r.colorVar + ")" : "var(--r-etc)";
+  }
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtDate(y, m, d) {
+    return y + "-" + String(m).padStart(2, "0") + "-" + String(d.getDate ? d.getDate() : d).padStart(2, "0");
+  }
+  function weekdayKor(dateStr) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return ["일", "월", "화", "수", "목", "금", "토"][new Date(y, m - 1, d).getDay()];
+  }
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+  function setBusy(v) {
+    busy = v;
+    ["savePlanBtn", "removePlanBtn", "saveMemberBtn", "refreshBtn", "unlockBtn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = v;
+    });
+  }
+  function plansMap() {
+    const map = {};
+    plans.forEach(p => {
+      if (!map[p.date]) map[p.date] = [];
+      map[p.date].push(p);
+    });
+    return map;
+  }
+  function hasValidMe() {
+    return Boolean(meId && members.some(m => m.id === meId));
+  }
+  function openGateStep(step) {
+    document.getElementById("app").classList.remove("show");
+    document.getElementById("gate").style.display = "flex";
+    if (step === "pick") {
+      document.getElementById("stepCode").style.display = "none";
+      document.getElementById("stepPick").style.display = "flex";
+      document.getElementById("gateSub").textContent = "처음 한 번만 본인 이름을 선택해 주세요";
+      renderPickList();
+    } else {
+      document.getElementById("stepCode").style.display = "flex";
+      document.getElementById("stepPick").style.display = "none";
+      document.getElementById("gateSub").textContent = "멤버 전용 · 입장 코드를 입력해 주세요";
+    }
+  }
+  function openApp() {
+    document.getElementById("gate").style.display = "none";
+    document.getElementById("app").classList.add("show");
+    syncDraft();
+    render();
+  }
+  function renderPickList() {
+    const q = document.getElementById("searchMember").value.trim().toLowerCase();
+    const list = document.getElementById("pickList");
+    list.textContent = "";
+    const filtered = members.filter(m => !q || m.name.toLowerCase().includes(q));
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.gridColumn = "1 / -1";
+      empty.style.textAlign = "center";
+      empty.style.color = "var(--ink-muted)";
+      empty.style.fontSize = "13px";
+      empty.style.padding = "12px 0";
+      empty.textContent = "검색 결과가 없어요. 아래에서 직접 등록해 주세요!";
+      list.appendChild(empty);
+      return;
+    }
+    filtered.forEach(m => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "pick-name" + (m.id === meId ? " selected" : "");
+      b.textContent = m.name;
+      b.addEventListener("click", () => {
+        meId = m.id;
+        localStorage.setItem("swaro_me", meId);
+        openApp();
+        showToast(m.name + "님으로 입장했어요!");
+      });
+      list.appendChild(b);
+    });
+  }
+  function syncDraft() {
+    const mine = plans.find(p => p.date === selectedDate && p.memberId === meId);
+    const noteInput = document.getElementById("noteInput");
+    const saveBtn = document.getElementById("savePlanBtn");
+    const removeBtn = document.getElementById("removePlanBtn");
+    if (mine) {
+      draftResort = mine.resort;
+      draftSlot = mine.slot || "미정";
+      noteInput.value = mine.note || "";
+      saveBtn.textContent = "수정 저장";
+      removeBtn.style.display = "inline-flex";
+    } else {
+      draftResort = activeFilter !== "전체" ? activeFilter : "지산";
+      draftSlot = "주간";
+      noteInput.value = "";
+      saveBtn.textContent = "출격 등록";
+      removeBtn.style.display = "none";
+    }
+  }
+  function applyServerState(res, optMsg) {
+    if (!res || !res.ok) {
+      showToast((res && res.error) || "불러오기에 실패했어요");
+      return;
+    }
+    members = res.members || [];
+    plans = res.plans || [];
+    if (res.memberId) {
+      meId = res.memberId;
+      localStorage.setItem("swaro_me", meId);
+    }
+    if (!hasValidMe()) {
+      openGateStep("pick");
+      return;
+    }
+    openApp();
+    if (optMsg) showToast(optMsg);
+  }
+  function render() {
+    const memberById = {};
+    members.forEach(m => { memberById[m.id] = m; });
+    const pmap = plansMap();
+    const meObj = memberById[meId];
+
+    document.getElementById("statTotal").textContent = String(plans.length);
+    document.getElementById("meDisplay").textContent = meObj ? meObj.name + "님" : "멤버";
+
+    const filterStrip = document.getElementById("filterStrip");
+    filterStrip.textContent = "";
+    ["전체"].concat(RESORTS.map(r => r.id)).forEach(id => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "resort-chip" + (activeFilter === id ? " active" : "");
+      if (id !== "전체") {
+        const dot = document.createElement("span");
+        dot.className = "dot"; dot.style.background = resortColor(id);
+        b.appendChild(dot);
+      }
+      const txt = document.createElement("span"); txt.textContent = id;
+      b.appendChild(txt);
+      b.addEventListener("click", () => { activeFilter = id; render(); });
+      filterStrip.appendChild(b);
+    });
+
+    const monthTabs = document.getElementById("monthTabs");
+    monthTabs.textContent = "";
+    MONTHS.forEach((m, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "month-tab" + (idx === currentMonthIdx ? " active" : "");
+      b.textContent = (m.year === 2027 && idx === 1 ? "27. " : "") + m.label;
+      b.addEventListener("click", () => { currentMonthIdx = idx; render(); });
+      monthTabs.appendChild(b);
+    });
+
+    const calGrid = document.getElementById("calGrid");
+    calGrid.textContent = "";
+    const cur = MONTHS[currentMonthIdx];
+    const firstDay = new Date(cur.year, cur.month - 1, 1).getDay();
+    const daysInMonth = new Date(cur.year, cur.month, 0).getDate();
+    const today = todayStr();
+
+    for (let i = 0; i < firstDay; i++) {
+      const e = document.createElement("div"); e.className = "day-cell empty"; calGrid.appendChild(e);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = fmtDate(cur.year, cur.month, d);
+      const dow = (firstDay + d - 1) % 7;
+      const cell = document.createElement("button");
+      cell.type = "button";
+      const allPlans = pmap[ds] || [];
+      const shown = activeFilter === "전체" ? allPlans : allPlans.filter(p => p.resort === activeFilter);
+      const hasMe = shown.some(p => p.memberId === meId);
+
+      cell.className = "day-cell"
+        + (dow === 0 ? " sun" : dow === 6 ? " sat" : "")
+        + (ds === today ? " today" : "")
+        + (ds === selectedDate ? " selected" : "")
+        + (hasMe ? " has-me" : "");
+
+      const top = document.createElement("div"); top.className = "day-top";
+      const num = document.createElement("span"); num.className = "day-num"; num.textContent = String(d);
+      top.appendChild(num);
+      if (shown.length > 0) {
+        const cnt = document.createElement("span"); cnt.className = "day-count"; cnt.textContent = shown.length + "명";
+        top.appendChild(cnt);
+      }
+      cell.appendChild(top);
+      if (SPECIAL_DATES[ds]) {
+        const sm = document.createElement("div"); sm.className = "season-mark"; sm.textContent = SPECIAL_DATES[ds];
+        cell.appendChild(sm);
+      }
+      if (shown.length > 0) {
+        const dots = document.createElement("div"); dots.className = "day-dots";
+        const uniq = [...new Set(shown.map(p => p.resort))];
+        uniq.slice(0, 2).forEach(r => {
+          const tag = document.createElement("span"); tag.className = "mini-tag";
+          tag.style.background = resortColor(r); tag.textContent = r;
+          dots.appendChild(tag);
+        });
+        cell.appendChild(dots);
+      }
+      cell.addEventListener("click", () => { selectedDate = ds; syncDraft(); render(); });
+      calGrid.appendChild(cell);
+    }
+
+    const [, sm, sd] = selectedDate.split("-").map(Number);
+    document.getElementById("detailDateTitle").textContent = sm + "월 " + sd + "일 (" + weekdayKor(selectedDate) + ")";
+    document.getElementById("detailSeasonTag").textContent = SPECIAL_DATES[selectedDate] || "";
+
+    const detailRiders = document.getElementById("detailRiders");
+    detailRiders.textContent = "";
+    const filteredDayPlans = (pmap[selectedDate] || []).filter(p => activeFilter === "전체" || p.resort === activeFilter);
+    if (filteredDayPlans.length === 0) {
+      const emp = document.createElement("div"); emp.className = "empty-state";
+      emp.textContent = "아직 출격 등록한 멤버가 없어요. 첫 번째로 깃발 꽂아보세요!";
+      detailRiders.appendChild(emp);
+    } else {
+      const wrap = document.createElement("div"); wrap.className = "group-list";
+      const groups = {};
+      filteredDayPlans.forEach(p => { if (!groups[p.resort]) groups[p.resort] = []; groups[p.resort].push(p); });
+      Object.keys(groups).forEach(resort => {
+        const card = document.createElement("div"); card.className = "group-card";
+        const gh = document.createElement("div"); gh.className = "group-head";
+        const badge = document.createElement("span"); badge.className = "resort-badge";
+        const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = resortColor(resort);
+        badge.appendChild(dot);
+        const rName = document.createElement("span"); rName.textContent = resort; badge.appendChild(rName);
+        const gcnt = document.createElement("span"); gcnt.className = "group-count"; gcnt.textContent = groups[resort].length + "명 출격";
+        gh.appendChild(badge); gh.appendChild(gcnt); card.appendChild(gh);
+        groups[resort].forEach(p => {
+          const row = document.createElement("div"); row.className = "rider-row";
+          const nameEl = document.createElement("span"); nameEl.className = "rider-name" + (p.memberId === meId ? " is-me" : "");
+          const member = memberById[p.memberId];
+          nameEl.textContent = (member ? member.name : p.memberId) + (p.memberId === meId ? " (나)" : "");
+          const metaEl = document.createElement("span"); metaEl.className = "rider-meta";
+          metaEl.textContent = p.slot + (p.note ? " · " + p.note : "");
+          row.appendChild(nameEl); row.appendChild(metaEl); card.appendChild(row);
+        });
+        wrap.appendChild(card);
+      });
+      detailRiders.appendChild(wrap);
+    }
+
+    document.getElementById("myFormLabel").textContent = (meObj ? meObj.name + "님 " : "") + "출격 스키장 선택";
+
+    const resortPicker = document.getElementById("resortPicker");
+    resortPicker.textContent = "";
+    RESORTS.forEach(r => {
+      const b = document.createElement("button"); b.type = "button";
+      const isAct = draftResort === r.id;
+      b.className = "pick-btn" + (isAct ? " active" : "");
+      if (isAct) b.style.background = resortColor(r.id);
+      const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = isAct ? "#fff" : resortColor(r.id);
+      const t = document.createElement("span"); t.textContent = r.id;
+      b.appendChild(dot); b.appendChild(t);
+      b.addEventListener("click", () => { draftResort = r.id; render(); });
+      resortPicker.appendChild(b);
+    });
+
+    const slotPicker = document.getElementById("slotPicker");
+    slotPicker.textContent = "";
+    SLOTS.forEach(s => {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "slot-btn" + (draftSlot === s ? " active" : "");
+      b.textContent = s;
+      b.addEventListener("click", () => { draftSlot = s; render(); });
+      slotPicker.appendChild(b);
+    });
+  }
+
+  function unlock(code, silent) {
+    if (!code) return;
+    setBusy(true);
+    document.getElementById("gateErr").textContent = "";
+    apiCall({ action: "load", code: code })
+      .then(res => {
+        setBusy(false);
+        if (res && res.ok) {
+          accessCode = code;
+          localStorage.setItem("swaro_code", code);
+          members = res.members || [];
+          plans = res.plans || [];
+          if (hasValidMe()) {
+            openApp();
+            if (!silent) showToast("불러오기 완료!");
+          } else {
+            openGateStep("pick");
+          }
+        } else {
+          localStorage.removeItem("swaro_code");
+          openGateStep("code");
+          document.getElementById("gateErr").textContent = (res && res.error) || "입장 코드를 다시 확인해 주세요.";
+        }
+      })
+      .catch(() => {
+        setBusy(false);
+        document.getElementById("gateErr").textContent = "연결 오류가 발생했어요. 다시 시도해 주세요.";
+      });
+  }
+
+  document.getElementById("unlockBtn").addEventListener("click", () => unlock(document.getElementById("codeInput").value.trim(), false));
+  document.getElementById("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlock(e.target.value.trim(), false); });
+  document.getElementById("searchMember").addEventListener("input", renderPickList);
+  document.getElementById("switchMeBtn").addEventListener("click", () => {
+    document.getElementById("searchMember").value = "";
+    openGateStep("pick");
+  });
+  document.getElementById("refreshBtn").addEventListener("click", () => { if (!busy) unlock(accessCode, false); });
+
+  function doAddMember() {
+    const input = document.getElementById("newMemberInput");
+    const name = input.value.trim();
+    if (!name || busy) return;
+    setBusy(true);
+    document.getElementById("pickErr").textContent = "";
+    apiCall({ action: "addMember", code: accessCode, name: name })
+      .then(res => {
+        setBusy(false);
+        if (!res || !res.ok) {
+          document.getElementById("pickErr").textContent = (res && res.error) || "등록에 실패했어요.";
+          return;
+        }
+        input.value = "";
+        applyServerState(res, name + "님으로 입장했어요!");
+      })
+      .catch(() => {
+        setBusy(false);
+        document.getElementById("pickErr").textContent = "연결 오류 — 다시 시도해 주세요.";
+      });
+  }
+  document.getElementById("saveMemberBtn").addEventListener("click", doAddMember);
+  document.getElementById("newMemberInput").addEventListener("keydown", e => { if (e.key === "Enter") doAddMember(); });
+
+  document.getElementById("savePlanBtn").addEventListener("click", () => {
+    if (!hasValidMe() || busy) return;
+    const note = document.getElementById("noteInput").value.trim();
+    setBusy(true);
+    apiCall({ action: "savePlan", code: accessCode, date: selectedDate, memberId: meId, resort: draftResort, slot: draftSlot, note: note })
+      .then(res => { setBusy(false); applyServerState(res, draftResort + " 출격 저장 완료!"); })
+      .catch(() => { setBusy(false); showToast("저장 실패 — 다시 시도해 주세요"); });
+  });
+
+  document.getElementById("removePlanBtn").addEventListener("click", () => {
+    if (!hasValidMe() || busy) return;
+    setBusy(true);
+    apiCall({ action: "removePlan", code: accessCode, date: selectedDate, memberId: meId })
+      .then(res => { setBusy(false); applyServerState(res, "출격 일정을 취소했어요"); })
+      .catch(() => { setBusy(false); showToast("취소 실패 — 다시 시도해 주세요"); });
+  });
+
+  if (accessCode) {
+    unlock(accessCode, true);
+  }
+})();
+</script>
+</body>
+</html>
