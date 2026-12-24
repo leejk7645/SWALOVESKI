@@ -257,9 +257,76 @@ button, input { font: inherit; color: inherit; }
   font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* KakaoTalk in-app browser banner */
+.kakao-banner {
+  position: sticky; top: 0; z-index: 70;
+  background: linear-gradient(135deg, #0b1d31 0%, #123a63 100%);
+  color: #fff; border-bottom: 1.5px solid var(--accent);
+  box-shadow: 0 6px 18px rgba(5, 18, 34, 0.35);
+}
+.kakao-banner-inner {
+  position: relative; max-width: 1120px; margin: 0 auto;
+  padding: 10px 44px 10px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.kakao-banner-title {
+  margin: 0; font-size: 13.5px; font-weight: 800; line-height: 1.35;
+  color: #ffffff; letter-spacing: -0.01em;
+}
+.kakao-banner-sub { margin: 3px 0 0; font-size: 11.5px; line-height: 1.45; color: #bcd5ee; }
+.kakao-banner-tip { margin: 2px 0 0; font-size: 11px; line-height: 1.4; color: #8fb1d1; }
+.kakao-banner-open {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 0 16px; border-radius: 11px;
+  background: var(--accent); color: var(--accent-ink); border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.kakao-banner-open:active { transform: translateY(1px); }
+.kakao-banner-close {
+  position: absolute; top: 6px; right: 8px; width: 32px; height: 32px; padding: 0;
+  border-radius: 8px; border: none; background: rgba(255, 255, 255, 0.10);
+  color: #d7e7f6; font-size: 20px; line-height: 1; font-weight: 600; cursor: pointer;
+}
+@media (min-width: 680px) {
+  .kakao-banner-inner { flex-direction: row; align-items: center; gap: 14px; padding: 10px 48px 10px 16px; }
+  .kakao-banner-text { flex: 1; min-width: 0; }
+  .kakao-banner-open { flex: 0 0 auto; }
+}
 </style>
 </head>
 <body>
+
+<div class="kakao-banner" id="kakaoBanner" role="region" aria-label="카카오톡 외부 브라우저 안내" style="display:none;">
+  <div class="kakao-banner-inner">
+    <div class="kakao-banner-text">
+      <p class="kakao-banner-title">카톡 안에서는 앱 설치가 안 돼요. 외부 브라우저로 열어주세요!</p>
+      <p class="kakao-banner-sub">열기 후: 갤럭시 ⋮ → 홈 화면에 추가 / 아이폰 공유(□↑) → 홈 화면에 추가</p>
+      <p class="kakao-banner-tip">안 열리면 우측 하단 ⋮ → 다른 브라우저로 열기</p>
+    </div>
+    <a class="kakao-banner-open" id="kakaoOpenBtn" href="#">외부 브라우저로 열기</a>
+    <button type="button" class="kakao-banner-close" id="kakaoCloseBtn" aria-label="배너 닫기">×</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var banner = document.getElementById("kakaoBanner");
+  if (!banner) return;
+  if (!/KAKAOTALK/i.test(navigator.userAgent || "")) return;
+  try {
+    if (sessionStorage.getItem("hideKakaoBanner")) return;
+  } catch (e) {}
+  var openBtn = document.getElementById("kakaoOpenBtn");
+  if (openBtn) openBtn.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
+  var closeBtn = document.getElementById("kakaoCloseBtn");
+  if (closeBtn) closeBtn.addEventListener("click", function () {
+    try { sessionStorage.setItem("hideKakaoBanner", "1"); } catch (e) {}
+    banner.style.display = "none";
+  });
+  banner.style.display = "block";
+})();
+</script>
 
 <div class="gate" id="gate">
   <div class="gate-card">
