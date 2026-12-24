@@ -238,6 +238,15 @@ button, input { font: inherit; color: inherit; }
 
 .form-section { border-top: 1.5px solid var(--line); padding-top: 14px; }
 .form-label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; color: var(--ink-muted); }
+.my-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.my-chips-label { font-size: 12px; font-weight: 700; color: var(--ink-muted); margin-right: 2px; }
+.my-chip {
+  flex: 0 0 auto; min-height: 36px; padding: 0 11px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.my-chip.active { border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
 .resort-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
 .pick-btn {
   min-height: 44px; padding: 4px 6px; border-radius: 12px; border: 1.5px solid var(--line);
@@ -398,6 +407,7 @@ button, input { font: inherit; color: inherit; }
       <div id="detailRiders"></div>
       <div class="form-section">
         <span class="form-label" id="myFormLabel">내 출격 계획 등록</span>
+        <div class="my-chips" id="myPlansChips" style="display:none;"></div>
         <div class="resort-grid" id="resortPicker"></div>
         <span class="form-label">시간대</span>
         <div class="slot-grid" id="slotPicker"></div>
@@ -519,10 +529,10 @@ button, input { font: inherit; color: inherit; }
       document.getElementById("gateSub").textContent = "멤버 전용 · 입장 코드를 입력해 주세요";
     }
   }
-  function openApp() {
+  function openApp(preserveResort) {
     document.getElementById("gate").style.display = "none";
     document.getElementById("app").classList.add("show");
-    syncDraft();
+    syncDraft(preserveResort);
     render();
   }
   function renderPickList() {
@@ -555,26 +565,28 @@ button, input { font: inherit; color: inherit; }
       list.appendChild(b);
     });
   }
-  function syncDraft() {
-    const mine = plans.find(p => p.date === selectedDate && p.memberId === meId);
+  function syncDraft(preserveResort) {
+    const myPlans = plans.filter(p => p.date === selectedDate && p.memberId === meId);
     const noteInput = document.getElementById("noteInput");
     const saveBtn = document.getElementById("savePlanBtn");
     const removeBtn = document.getElementById("removePlanBtn");
+    if (!preserveResort) {
+      draftResort = myPlans.length > 0 ? myPlans[0].resort : (activeFilter !== "전체" ? activeFilter : "지산");
+    }
+    const mine = myPlans.find(p => p.resort === draftResort);
     if (mine) {
-      draftResort = mine.resort;
       draftSlot = mine.slot || "미정";
       noteInput.value = mine.note || "";
       saveBtn.textContent = "수정 저장";
       removeBtn.style.display = "inline-flex";
     } else {
-      draftResort = activeFilter !== "전체" ? activeFilter : "지산";
-      draftSlot = "주간";
+      if (!preserveResort) draftSlot = "주간";
       noteInput.value = "";
-      saveBtn.textContent = "출격 등록";
+      saveBtn.textContent = myPlans.length > 0 ? "추가 등록" : "출격 등록";
       removeBtn.style.display = "none";
     }
   }
-  function applyServerState(res, optMsg) {
+  function applyServerState(res, optMsg, preserveResort) {
     if (!res || !res.ok) {
       showToast((res && res.error) || "불러오기에 실패했어요");
       return;
@@ -589,7 +601,7 @@ button, input { font: inherit; color: inherit; }
       openGateStep("pick");
       return;
     }
-    openApp();
+    openApp(preserveResort);
     if (optMsg) showToast(optMsg);
   }
   function render() {
@@ -733,6 +745,26 @@ button, input { font: inherit; color: inherit; }
 
     document.getElementById("myFormLabel").textContent = (meObj ? meObj.name + "님 " : "") + "출격 스키장 선택";
 
+    const myChips = document.getElementById("myPlansChips");
+    myChips.textContent = "";
+    const myDayPlans = (pmap[selectedDate] || []).filter(p => p.memberId === meId);
+    if (myDayPlans.length === 0) {
+      myChips.style.display = "none";
+    } else {
+      myChips.style.display = "flex";
+      const chipLabel = document.createElement("span"); chipLabel.className = "my-chips-label"; chipLabel.textContent = "내 등록";
+      myChips.appendChild(chipLabel);
+      myDayPlans.forEach(p => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "my-chip" + (p.resort === draftResort ? " active" : "");
+        const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = resortColor(p.resort);
+        const t = document.createElement("span"); t.textContent = p.resort + " · " + (p.slot || "미정");
+        b.appendChild(dot); b.appendChild(t);
+        b.addEventListener("click", () => { draftResort = p.resort; syncDraft(true); render(); });
+        myChips.appendChild(b);
+      });
+    }
+
     const resortPicker = document.getElementById("resortPicker");
     resortPicker.textContent = "";
     RESORTS.forEach(r => {
@@ -743,7 +775,7 @@ button, input { font: inherit; color: inherit; }
       const dot = document.createElement("span"); dot.className = "dot"; dot.style.background = isAct ? "#fff" : resortColor(r.id);
       const t = document.createElement("span"); t.textContent = r.id;
       b.appendChild(dot); b.appendChild(t);
-      b.addEventListener("click", () => { draftResort = r.id; render(); });
+      b.addEventListener("click", () => { draftResort = r.id; syncDraft(true); render(); });
       resortPicker.appendChild(b);
     });
 
@@ -834,15 +866,16 @@ button, input { font: inherit; color: inherit; }
     const note = document.getElementById("noteInput").value.trim();
     setBusy(true);
     apiCall({ action: "savePlan", code: accessCode, date: selectedDate, memberId: meId, resort: draftResort, slot: draftSlot, note: note })
-      .then(res => { setBusy(false); applyServerState(res, draftResort + " 출격 저장 완료!"); })
+      .then(res => { setBusy(false); applyServerState(res, draftResort + " 출격 저장 완료!", true); })
       .catch(() => { setBusy(false); showToast("저장 실패 — 다시 시도해 주세요"); });
   });
 
   document.getElementById("removePlanBtn").addEventListener("click", () => {
     if (!hasValidMe() || busy) return;
+    const resortName = draftResort;
     setBusy(true);
-    apiCall({ action: "removePlan", code: accessCode, date: selectedDate, memberId: meId })
-      .then(res => { setBusy(false); applyServerState(res, "출격 일정을 취소했어요"); })
+    apiCall({ action: "removePlan", code: accessCode, date: selectedDate, memberId: meId, resort: resortName })
+      .then(res => { setBusy(false); applyServerState(res, resortName + " 일정을 취소했어요"); })
       .catch(() => { setBusy(false); showToast("취소 실패 — 다시 시도해 주세요"); });
   });
 
