@@ -461,12 +461,15 @@ button, input { font: inherit; color: inherit; }
     "2026-12-25": "성탄절",
     "2027-01-01": "신정"
   };
+  const _now = new Date();
+  const _initMonthIdx = MONTHS.findIndex(m => m.year === _now.getFullYear() && m.month === (_now.getMonth() + 1));
+  const _todayIso = _now.getFullYear() + "-" + String(_now.getMonth() + 1).padStart(2, "0") + "-" + String(_now.getDate()).padStart(2, "0");
+  let currentMonthIdx = _initMonthIdx >= 0 ? _initMonthIdx : (_now.getFullYear() < 2026 || (_now.getFullYear() === 2026 && _now.getMonth() + 1 < 12) ? 0 : MONTHS.length - 1);
+  let selectedDate = _initMonthIdx >= 0 ? _todayIso : (currentMonthIdx === 0 ? "2026-12-24" : MONTHS[MONTHS.length - 1].year + "-" + String(MONTHS[MONTHS.length - 1].month).padStart(2, "0") + "-01");
 
   let accessCode = localStorage.getItem("swaro_code") || "";
   let members = [];
   let plans = [];
-  let currentMonthIdx = 0;
-  let selectedDate = "2026-12-24";
   let activeFilter = "전체";
   let myOnly = false;
   let meId = localStorage.getItem("swaro_me") || "";
