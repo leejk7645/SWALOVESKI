@@ -319,6 +319,31 @@ button, input { font: inherit; color: inherit; }
   position: fixed; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 999;
 }
+
+/* Back-button exit confirmation dialog */
+.exit-overlay {
+  display: none;
+  position: fixed; inset: 0; z-index: 1000;
+  align-items: center; justify-content: center; padding: 22px;
+  background: rgba(4, 12, 22, 0.56);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.exit-overlay.show { display: flex; }
+.exit-card {
+  width: 100%; max-width: 340px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 20px;
+  padding: 22px 18px 16px; box-shadow: var(--shadow); text-align: center;
+  animation: exitPop 0.16s ease-out;
+}
+@keyframes exitPop {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.exit-icon { font-size: 30px; line-height: 1; margin-bottom: 8px; }
+.exit-title { margin: 0 0 6px; font-size: 19px; font-weight: 800; color: var(--ink); }
+.exit-desc { margin: 0 0 18px; font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
+.exit-actions { display: flex; gap: 8px; }
+.exit-actions .btn { flex: 1; min-height: 46px; }
 </style>
 </head>
 <body>
@@ -441,6 +466,18 @@ button, input { font: inherit; color: inherit; }
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="exit-overlay" id="exitOverlay" role="dialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
+  <div class="exit-card">
+    <div class="exit-icon" aria-hidden="true">❄️</div>
+    <h2 class="exit-title" id="exitTitle">앱을 나가시겠어요?</h2>
+    <p class="exit-desc" id="exitDesc">나가기를 누르면 보던 화면을 닫고 나가요.</p>
+    <div class="exit-actions">
+      <button type="button" class="btn btn-primary" id="exitStayBtn">계속 보기</button>
+      <button type="button" class="btn btn-ghost" id="exitLeaveBtn">나가기</button>
+    </div>
+  </div>
+</div>
 
 <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
@@ -902,6 +939,72 @@ button, input { font: inherit; color: inherit; }
       .then(res => { setBusy(false); applyServerState(res, resortName + " 일정을 취소했어요"); })
       .catch(() => { setBusy(false); showToast("취소 실패 — 다시 시도해 주세요"); });
   });
+
+  /* Back-button exit guard (History API): ask before leaving on mobile back */
+  let exitGuardArmed = false;
+  let allowExit = false;
+  let exitModalOpen = false;
+  const exitOverlay = document.getElementById("exitOverlay");
+  const exitStayBtn = document.getElementById("exitStayBtn");
+  const exitLeaveBtn = document.getElementById("exitLeaveBtn");
+
+  function armExitGuard() {
+    if (allowExit || exitGuardArmed) return;
+    try {
+      history.pushState({ appGuard: true }, "");
+      exitGuardArmed = true;
+    } catch (e) {}
+  }
+  function isPickOverlayOpen() {
+    const gate = document.getElementById("gate");
+    const stepPick = document.getElementById("stepPick");
+    return !!(gate && gate.style.display !== "none" && stepPick && stepPick.style.display !== "none");
+  }
+  function showExitModal() {
+    if (!exitOverlay) return;
+    exitModalOpen = true;
+    exitOverlay.classList.add("show");
+    if (exitStayBtn) setTimeout(() => { try { exitStayBtn.focus(); } catch (e) {} }, 30);
+  }
+  function closeExitModal() {
+    exitModalOpen = false;
+    if (exitOverlay) exitOverlay.classList.remove("show");
+  }
+  function stayInApp() {
+    closeExitModal();
+    armExitGuard();
+  }
+  function leaveApp() {
+    allowExit = true;
+    closeExitModal();
+    history.back();
+  }
+
+  if (exitStayBtn) exitStayBtn.addEventListener("click", stayInApp);
+  if (exitLeaveBtn) exitLeaveBtn.addEventListener("click", leaveApp);
+  if (exitOverlay) exitOverlay.addEventListener("click", e => { if (e.target === exitOverlay) stayInApp(); });
+  document.addEventListener("keydown", e => { if (exitModalOpen && e.key === "Escape") stayInApp(); });
+
+  window.addEventListener("popstate", function () {
+    if (allowExit) return;
+    exitGuardArmed = false;
+    if (exitModalOpen) {
+      // Back pressed again while asking: let the user leave.
+      allowExit = true;
+      closeExitModal();
+      return;
+    }
+    if (isPickOverlayOpen() && hasValidMe()) {
+      // Name-pick overlay opened from inside the app (이름 변경):
+      // close only that overlay and keep the exit guard on the main screen.
+      openApp();
+      armExitGuard();
+      return;
+    }
+    showExitModal();
+  });
+
+  armExitGuard();
 
   if (accessCode) {
     unlock(accessCode, true);
