@@ -302,6 +302,13 @@ button, input { font: inherit; color: inherit; }
   .kakao-banner-text { flex: 1; min-width: 0; }
   .kakao-banner-open { flex: 0 0 auto; }
 }
+
+/* Christmas snow overlay (auto-shown on Dec 24-25 only) */
+#snowCanvas {
+  display: none;
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 999;
+}
 </style>
 </head>
 <body>
@@ -422,6 +429,8 @@ button, input { font: inherit; color: inherit; }
 </div>
 
 <div class="toast" id="toast"></div>
+
+<canvas id="snowCanvas" aria-hidden="true"></canvas>
 
 <script>
 (function() {
@@ -884,6 +893,146 @@ button, input { font: inherit; color: inherit; }
 
   if (accessCode) {
     unlock(accessCode, true);
+  }
+})();
+</script>
+
+<script>
+/* Gentle Christmas falling snow — active only on Dec 24 & Dec 25 (local time) */
+(function () {
+  "use strict";
+  var canvas = document.getElementById("snowCanvas");
+  if (!canvas) return;
+  var now = new Date();
+  if (!(now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25))) return;
+  var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  if (motionQuery && motionQuery.matches) return;
+  var ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  var FLAKE_COUNT = 50;
+  var W = 0, H = 0, dpr = 1;
+  var flakes = [];
+  var rafId = 0;
+  var lastTs = 0;
+  var paused = false;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function makeFlake(spread) {
+    var r = rand(1.5, 4.5);
+    return {
+      x: rand(0, W),
+      y: spread ? rand(-H * 0.1, H) : rand(-24, -6),
+      r: r,
+      vy: rand(12, 26) * (0.6 + r / 8),
+      amp: rand(8, 26),
+      freq: rand(0.4, 1.0),
+      phase: rand(0, Math.PI * 2),
+      t: 0,
+      alpha: rand(0.35, 0.85),
+      ice: Math.random() < 0.35
+    };
+  }
+
+  function resize() {
+    var oldW = W || window.innerWidth;
+    var oldH = H || window.innerHeight;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(1, Math.round(W * dpr));
+    canvas.height = Math.max(1, Math.round(H * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (flakes.length === 0) {
+      for (var i = 0; i < FLAKE_COUNT; i++) flakes.push(makeFlake(true));
+    } else if (W !== oldW || H !== oldH) {
+      var sx = W / oldW, sy = H / oldH;
+      flakes.forEach(function (f) {
+        f.x *= sx;
+        f.y *= sy;
+        f.amp = Math.min(f.amp, Math.max(8, W * 0.08));
+      });
+    }
+    if (paused) draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      var x = f.x + Math.sin(f.t * f.freq + f.phase) * f.amp;
+      var rgb = f.ice ? "206,228,255" : "255,255,255";
+      ctx.beginPath();
+      ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + rgb + "," + f.alpha.toFixed(3) + ")";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x, f.y, f.r * 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(" + rgb + "," + (f.alpha * 0.16).toFixed(3) + ")";
+      ctx.fill();
+    }
+  }
+
+  function step(ts) {
+    rafId = 0;
+    if (paused) return;
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      f.t += dt;
+      f.y += f.vy * dt;
+      if (f.y - f.r > H) {
+        f.y = rand(-18, -4);
+        f.x = rand(0, W);
+      }
+    }
+    draw();
+    rafId = requestAnimationFrame(step);
+  }
+
+  function start() {
+    if (paused || rafId) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(step);
+  }
+
+  function stop() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function applyVisibility() {
+    paused = document.hidden;
+    if (paused) stop(); else start();
+  }
+
+  function applyMotionPref() {
+    if (motionQuery && motionQuery.matches) {
+      stop();
+      paused = true;
+      ctx.clearRect(0, 0, W, H);
+      canvas.style.display = "none";
+    } else {
+      canvas.style.display = "block";
+      paused = document.hidden;
+      if (!paused) start();
+    }
+  }
+
+  canvas.style.display = "block";
+  resize();
+  draw();
+  paused = document.hidden;
+  if (!paused) start();
+
+  window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", resize);
+  document.addEventListener("visibilitychange", applyVisibility);
+  if (motionQuery) {
+    if (motionQuery.addEventListener) motionQuery.addEventListener("change", applyMotionPref);
+    else if (motionQuery.addListener) motionQuery.addListener(applyMotionPref);
   }
 })();
 </script>
