@@ -128,9 +128,19 @@ button, input { font: inherit; color: inherit; }
 }
 .hero-title { margin: 0; font-size: clamp(22px, 5.5vw, 30px); font-weight: 800; line-height: 1.1; }
 .hero-sub { margin: 4px 0 0; font-size: 12px; opacity: 0.9; letter-spacing: 0.04em; }
-.hero-stat { text-align: right; flex-shrink: 0; }
+.hero-stat {
+  text-align: right; flex-shrink: 0; cursor: pointer;
+  padding: 7px 11px; margin: -7px -4px -7px 0; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.10);
+  transition: background 0.15s ease, transform 0.1s ease;
+  -webkit-user-select: none; user-select: none;
+}
+.hero-stat:hover { background: rgba(255, 255, 255, 0.18); }
+.hero-stat:active { background: rgba(255, 255, 255, 0.26); transform: scale(0.965); }
+.hero-stat:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .hero-stat-num { font-size: 28px; font-weight: 800; line-height: 1; }
 .hero-stat-label { font-size: 11px; opacity: 0.88; }
+.hero-stat-hint { margin-top: 3px; font-size: 10px; font-weight: 600; opacity: 0.82; letter-spacing: 0.02em; white-space: nowrap; }
 
 .me-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -277,6 +287,64 @@ button, input { font: inherit; color: inherit; }
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* Recent registration history modal (opened from hero .hero-stat) */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 80;
+  display: none; align-items: center; justify-content: center;
+  padding: 16px;
+  background: rgba(6, 16, 28, 0.62);
+}
+.modal-overlay.show { display: flex; }
+.recent-modal {
+  width: 100%; max-width: 460px; max-height: min(82vh, 680px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.38);
+  animation: recentPop 0.16s ease-out;
+}
+@keyframes recentPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .recent-modal { animation: none; } }
+.recent-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+}
+.recent-title { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.2; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.recent-count { font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+.recent-close {
+  flex-shrink: 0; width: 36px; height: 36px; padding: 0; border: none; border-radius: 10px;
+  background: var(--surface-alt); color: var(--ink); font-size: 22px; line-height: 1; font-weight: 600; cursor: pointer;
+}
+.recent-close:hover, .recent-close:active { background: var(--line); }
+.recent-list {
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0;
+}
+.recent-item {
+  width: 100%; text-align: left; display: flex; flex-direction: column; gap: 5px;
+  padding: 10px 12px; border-radius: 13px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); cursor: pointer;
+}
+.recent-item:hover { background: var(--surface-alt); }
+.recent-item:active { background: var(--surface-alt); transform: scale(0.995); }
+.recent-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.recent-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.recent-name { font-size: 14px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-name.is-me { color: var(--accent); }
+.recent-date { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.recent-row2 { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.recent-resort {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 2px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 800; color: #fff; white-space: nowrap;
+}
+.recent-slot { flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--ink-muted); white-space: nowrap; }
+.recent-time { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--ink-muted); white-space: nowrap; text-align: right; }
+.recent-note { font-size: 12.5px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-empty { padding: 30px 12px; text-align: center; color: var(--ink-muted); font-size: 14px; }
+
 /* KakaoTalk in-app browser banner */
 .kakao-banner {
   position: sticky; top: 0; z-index: 70;
@@ -388,9 +456,10 @@ button, input { font: inherit; color: inherit; }
         <h1 class="hero-title">스와러브스키 출격 캘린더</h1>
         <p class="hero-sub">SWALOVESKI · 26/27 SEASON DISPATCH BOARD</p>
       </div>
-      <div class="hero-stat">
+      <div class="hero-stat" id="statTotalBtn" role="button" tabindex="0" aria-label="등록 기록 최신순 보기" aria-haspopup="dialog">
         <div class="hero-stat-num" id="statTotal">0</div>
         <div class="hero-stat-label">등록 출격</div>
+        <div class="hero-stat-hint">기록 보기 ›</div>
       </div>
     </div>
   </header>
@@ -437,6 +506,16 @@ button, input { font: inherit; color: inherit; }
         </div>
       </div>
     </aside>
+  </div>
+</div>
+
+<div class="modal-overlay" id="recentOverlay">
+  <div class="recent-modal" role="dialog" aria-modal="true" aria-labelledby="recentTitle">
+    <div class="recent-head">
+      <h2 class="recent-title" id="recentTitle">최근 등록 기록 <span class="recent-count" id="recentCount">총 0건</span></h2>
+      <button type="button" class="recent-close" id="recentClose" aria-label="닫기">×</button>
+    </div>
+    <div class="recent-list" id="recentList"></div>
   </div>
 </div>
 
@@ -498,6 +577,7 @@ button, input { font: inherit; color: inherit; }
   let draftSlot = "주간";
   let busy = false;
   let toastTimer = null;
+  let recentOpen = false;
 
   function resortColor(name) {
     const r = RESORTS.find(x => x.id === name);
@@ -513,6 +593,133 @@ button, input { font: inherit; color: inherit; }
   function weekdayKor(dateStr) {
     const [y, m, d] = dateStr.split("-").map(Number);
     return ["일", "월", "화", "수", "목", "금", "토"][new Date(y, m - 1, d).getDay()];
+  }
+  function memberNameById(id) {
+    const m = members.find(x => x.id === id);
+    return m ? m.name : id;
+  }
+  function fmtKstDateTime(ms) {
+    const d = new Date(Number(ms) + 9 * 3600 * 1000);
+    const mo = d.getUTCMonth() + 1;
+    const da = d.getUTCDate();
+    const hh = String(d.getUTCHours()).padStart(2, "0");
+    const mm = String(d.getUTCMinutes()).padStart(2, "0");
+    return mo + "/" + da + " " + hh + ":" + mm;
+  }
+  function friendlyTime(ms) {
+    const diff = Date.now() - Number(ms);
+    if (diff < 60000) return "방금";
+    const min = Math.floor(diff / 60000);
+    if (min < 60) return min + "분 전";
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + "시간 전";
+    const day = Math.floor(hr / 24);
+    if (day < 7) return day + "일 전";
+    return "";
+  }
+  function sortedRecentPlans() {
+    return plans.slice().sort((a, b) => {
+      const ua = Number(a.updatedAt) || 0;
+      const ub = Number(b.updatedAt) || 0;
+      if (ua !== ub) return ub - ua;
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return 0;
+    });
+  }
+  function renderRecent() {
+    const list = document.getElementById("recentList");
+    const countEl = document.getElementById("recentCount");
+    if (!list) return;
+    list.textContent = "";
+    const sorted = sortedRecentPlans();
+    if (countEl) countEl.textContent = "총 " + sorted.length + "건";
+    if (sorted.length === 0) {
+      const emp = document.createElement("div");
+      emp.className = "recent-empty";
+      emp.textContent = "아직 등록된 출격 기록이 없어요.";
+      list.appendChild(emp);
+      return;
+    }
+    sorted.forEach(p => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "recent-item";
+
+      const row1 = document.createElement("div"); row1.className = "recent-row1";
+      const nameEl = document.createElement("span");
+      nameEl.className = "recent-name" + (p.memberId === meId ? " is-me" : "");
+      nameEl.textContent = memberNameById(p.memberId) + (p.memberId === meId ? " (나)" : "");
+      const dateEl = document.createElement("span"); dateEl.className = "recent-date";
+      const dp = String(p.date || "").split("-");
+      dateEl.textContent = dp.length === 3
+        ? (Number(dp[1]) + "/" + Number(dp[2]) + "(" + weekdayKor(p.date) + ")")
+        : (p.date || "");
+      row1.appendChild(nameEl); row1.appendChild(dateEl);
+      item.appendChild(row1);
+
+      const row2 = document.createElement("div"); row2.className = "recent-row2";
+      const badge = document.createElement("span"); badge.className = "recent-resort";
+      badge.style.background = resortColor(p.resort);
+      badge.textContent = p.resort || "기타";
+      row2.appendChild(badge);
+      const slotEl = document.createElement("span"); slotEl.className = "recent-slot";
+      slotEl.textContent = p.slot || "미정";
+      row2.appendChild(slotEl);
+      const ts = Number(p.updatedAt) || 0;
+      if (ts > 0) {
+        const timeEl = document.createElement("span"); timeEl.className = "recent-time";
+        const friendly = friendlyTime(ts);
+        timeEl.textContent = (friendly ? friendly + " · " : "") + fmtKstDateTime(ts);
+        row2.appendChild(timeEl);
+      }
+      item.appendChild(row2);
+
+      if (p.note) {
+        const noteEl = document.createElement("div"); noteEl.className = "recent-note";
+        noteEl.textContent = p.note;
+        item.appendChild(noteEl);
+      }
+
+      item.addEventListener("click", () => {
+        const parts = String(p.date || "").split("-").map(Number);
+        const idx = MONTHS.findIndex(m => m.year === parts[0] && m.month === parts[1]);
+        closeRecent(false);
+        if (idx < 0) return;
+        currentMonthIdx = idx;
+        selectedDate = p.date;
+        activeFilter = "전체";
+        myOnly = false;
+        syncDraft();
+        render();
+        const detailCol = document.querySelector(".detail-col");
+        if (detailCol && detailCol.scrollIntoView) {
+          const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          detailCol.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+        }
+      });
+      list.appendChild(item);
+    });
+  }
+  function openRecent() {
+    const ov = document.getElementById("recentOverlay");
+    if (!ov) return;
+    recentOpen = true;
+    renderRecent();
+    ov.classList.add("show");
+    document.body.style.overflow = "hidden";
+    const closeBtn = document.getElementById("recentClose");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function closeRecent(restoreFocus) {
+    if (!recentOpen) return;
+    recentOpen = false;
+    const ov = document.getElementById("recentOverlay");
+    if (ov) ov.classList.remove("show");
+    document.body.style.overflow = "";
+    if (restoreFocus !== false) {
+      const statBtn = document.getElementById("statTotalBtn");
+      if (statBtn) statBtn.focus({ preventScroll: true });
+    }
   }
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -860,6 +1067,24 @@ button, input { font: inherit; color: inherit; }
     openGateStep("pick");
   });
   document.getElementById("refreshBtn").addEventListener("click", () => { if (!busy) unlock(accessCode, false); });
+
+  (function bindRecent() {
+    const statBtn = document.getElementById("statTotalBtn");
+    const ov = document.getElementById("recentOverlay");
+    const closeBtn = document.getElementById("recentClose");
+    if (statBtn) {
+      statBtn.addEventListener("click", openRecent);
+      statBtn.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+          e.preventDefault();
+          openRecent();
+        }
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", () => closeRecent(true));
+    if (ov) ov.addEventListener("click", e => { if (e.target === ov) closeRecent(true); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && recentOpen) closeRecent(true); });
+  })();
 
   function doAddMember() {
     const input = document.getElementById("newMemberInput");
