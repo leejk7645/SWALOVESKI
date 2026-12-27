@@ -1442,7 +1442,7 @@ button, input { font: inherit; color: inherit; }
   var canvas = document.getElementById("snowCanvas");
   if (!canvas) return;
   var now = new Date();
-  if (!(now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25))) return;
+  if (!(now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25 || now.getDate() === 27))) return;
   var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   if (motionQuery && motionQuery.matches) return;
   var ctx = canvas.getContext("2d");
