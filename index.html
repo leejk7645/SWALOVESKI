@@ -176,6 +176,41 @@ button, input { font: inherit; color: inherit; }
 .snowlift-link:active { background: var(--surface-alt); }
 .snowlift-arrow { flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
+/* Quick search (members / resorts / slots / notes) */
+.search-bar { position: relative; margin: 0 0 10px; }
+.search-field {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px 0 12px;
+  border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); box-shadow: var(--shadow);
+}
+.search-field:focus-within { border-color: var(--accent); }
+.search-icon { flex-shrink: 0; font-size: 14px; opacity: 0.7; }
+.search-input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  padding: 10px 0; font-size: 14px; color: var(--ink);
+}
+.search-input::placeholder { color: var(--ink-muted); opacity: 0.9; }
+.search-clear {
+  flex-shrink: 0; width: 30px; height: 30px; padding: 0; border: none; border-radius: 8px;
+  background: var(--surface-alt); color: var(--ink); font-size: 18px; line-height: 1; font-weight: 600; cursor: pointer;
+}
+.search-clear:hover, .search-clear:active { background: var(--line); }
+.search-results {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 45;
+  display: none; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.30);
+}
+.search-results-head {
+  flex-shrink: 0; padding: 10px 14px 8px; border-bottom: 1px solid var(--line);
+  font-size: 12.5px; font-weight: 800; color: var(--ink-muted);
+}
+.search-results-list {
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  max-height: min(52vh, 420px); padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 0;
+}
+.search-sep { padding: 4px 4px 0; font-size: 11.5px; font-weight: 800; color: var(--ink-muted); letter-spacing: 0.02em; }
+.search-item .recent-date.is-past { opacity: 0.75; }
+
 .board { display: grid; grid-template-columns: 1fr; gap: 14px; }
 @media (min-width: 820px) {
   .board { grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.9fr); align-items: start; }
@@ -245,9 +280,13 @@ button, input { font: inherit; color: inherit; }
 .mini-tag { font-size: 10px; font-weight: 700; color: #fff; padding: 1px 4px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .season-mark { font-size: 9px; font-weight: 700; color: var(--today-ring); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.date-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.date-hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.date-hero-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .date-big { margin: 0; font-size: 22px; font-weight: 800; }
 .date-tag { font-size: 12px; font-weight: 700; color: var(--today-ring); }
+.date-tag:empty { display: none; }
+.copy-btn { min-height: 30px; padding: 0 10px; white-space: nowrap; }
+.copy-btn.copied { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .group-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .group-card { border-radius: 14px; background: var(--bg); border: 1px solid var(--line); padding: 10px 12px; }
 .group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -479,6 +518,15 @@ button, input { font: inherit; color: inherit; }
 
   <a class="snowlift-link" href="https://snowlift.org/" target="_blank" rel="noopener noreferrer"><span>📹 CCTV · 날씨 · 슬로프 오픈현황</span><span class="snowlift-arrow">snowlift.org ↗</span></a>
 
+  <div class="search-bar" id="searchBar">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <input type="text" class="search-input" id="searchInput" placeholder="이름·스키장 검색 (예: 김홍규, 하이원)" autocomplete="off" enterkeyhint="search" aria-label="멤버·스키장 빠른 검색" aria-controls="searchResults" aria-expanded="false">
+      <button type="button" class="search-clear" id="searchClear" aria-label="검색어 지우기" style="display:none;">×</button>
+    </div>
+    <div class="search-results" id="searchResults" role="region" aria-label="검색 결과"></div>
+  </div>
+
   <div class="board">
     <section class="panel">
       <div class="strip" id="filterStrip" style="display:none;"></div>
@@ -494,7 +542,10 @@ button, input { font: inherit; color: inherit; }
     <aside class="panel detail-col">
       <div class="date-hero">
         <h2 class="date-big" id="detailDateTitle">날짜 선택</h2>
-        <span class="date-tag" id="detailSeasonTag"></span>
+        <div class="date-hero-right">
+          <span class="date-tag" id="detailSeasonTag"></span>
+          <button type="button" class="mini-btn copy-btn" id="copyDayBtn" aria-label="이 날 출격 현황 카톡 공유용 복사">복사</button>
+        </div>
       </div>
       <div id="detailRiders"></div>
       <div class="form-section">
@@ -582,6 +633,8 @@ button, input { font: inherit; color: inherit; }
   let busy = false;
   let toastTimer = null;
   let recentOpen = false;
+  let searchOpen = false;
+  let copyBtnTimer = null;
 
   function resortColor(name) {
     const r = RESORTS.find(x => x.id === name);
@@ -731,6 +784,215 @@ button, input { font: inherit; color: inherit; }
     el.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => el.classList.remove("show"), 1900);
+  }
+
+  function resortOrderIdx(name) {
+    const i = RESORTS.findIndex(r => r.id === name);
+    return i < 0 ? 99 : i;
+  }
+  function slotOrderIdx(slot) {
+    const i = SLOTS.indexOf(slot);
+    return i < 0 ? 99 : i;
+  }
+  function buildDayShareText(dateStr) {
+    const parts = String(dateStr || "").split("-").map(Number);
+    const label = parts[1] + "/" + parts[2] + "(" + weekdayKor(dateStr) + ")";
+    const dayPlans = plans.filter(p => p.date === dateStr);
+    if (dayPlans.length === 0) {
+      return "[SWALOVESKI] " + label + " 등록된 출격이 없습니다.";
+    }
+    const groups = {};
+    dayPlans.forEach(p => {
+      const r = p.resort || "기타";
+      if (!groups[r]) groups[r] = [];
+      groups[r].push(p);
+    });
+    const lines = ["[SWALOVESKI] " + label + " 출격 현황 (" + dayPlans.length + "명)"];
+    Object.keys(groups).sort((a, b) => resortOrderIdx(a) - resortOrderIdx(b) || a.localeCompare(b, "ko")).forEach(r => {
+      const riders = groups[r].slice().sort((a, b) => {
+        const d = slotOrderIdx(a.slot || "미정") - slotOrderIdx(b.slot || "미정");
+        if (d !== 0) return d;
+        return memberNameById(a.memberId).localeCompare(memberNameById(b.memberId), "ko");
+      });
+      const names = riders.map(p => {
+        const slot = p.slot || "미정";
+        const note = String(p.note || "").trim();
+        return memberNameById(p.memberId) + "(" + (note ? slot + "·" + note : slot) + ")";
+      });
+      lines.push("• " + r + " (" + riders.length + "명): " + names.join(", "));
+    });
+    return lines.join("\n");
+  }
+  function copyDaySummary() {
+    const text = buildDayShareText(selectedDate);
+    const hasAny = plans.some(p => p.date === selectedDate);
+    const done = ok => {
+      if (!ok) {
+        showToast("복사에 실패했어요. 다시 시도해 주세요");
+        return;
+      }
+      const btn = document.getElementById("copyDayBtn");
+      if (btn) {
+        clearTimeout(copyBtnTimer);
+        btn.textContent = "복사됨";
+        btn.classList.add("copied");
+        copyBtnTimer = setTimeout(() => {
+          btn.textContent = "복사";
+          btn.classList.remove("copied");
+        }, 1600);
+      }
+      showToast(hasAny ? "카톡용 출격 현황을 복사했어요" : "출격 없음 안내를 복사했어요");
+    };
+    const fallback = () => {
+      let ok = false;
+      let ta = null;
+      try {
+        ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.left = "0";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { ta.setSelectionRange(0, text.length); } catch (e) {}
+        ok = document.execCommand("copy");
+      } catch (e) {
+        ok = false;
+      }
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      done(ok);
+    };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(() => done(true)).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function searchHits(q) {
+    const nameMap = {};
+    members.forEach(m => { nameMap[m.id] = m.name; });
+    const today = todayStr();
+    const cmp = (a, b) => {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      const dr = resortOrderIdx(a.resort) - resortOrderIdx(b.resort);
+      if (dr !== 0) return dr;
+      const ds = slotOrderIdx(a.slot || "미정") - slotOrderIdx(b.slot || "미정");
+      if (ds !== 0) return ds;
+      return (nameMap[a.memberId] || a.memberId || "").localeCompare(nameMap[b.memberId] || b.memberId || "", "ko");
+    };
+    const hits = plans.filter(p => {
+      const hay = [nameMap[p.memberId] || "", p.resort || "", p.slot || "", p.note || ""].join(" ").toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+    const upcoming = hits.filter(p => String(p.date || "") >= today).sort(cmp);
+    const past = hits.filter(p => String(p.date || "") < today).sort((a, b) => cmp(b, a));
+    return { upcoming, past };
+  }
+  function buildSearchItem(p, isPast) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "recent-item search-item";
+
+    const row1 = document.createElement("div"); row1.className = "recent-row1";
+    const nameEl = document.createElement("span");
+    nameEl.className = "recent-name" + (p.memberId === meId ? " is-me" : "");
+    nameEl.textContent = memberNameById(p.memberId) + (p.memberId === meId ? " (나)" : "");
+    const dateEl = document.createElement("span"); dateEl.className = "recent-date" + (isPast ? " is-past" : "");
+    const dp = String(p.date || "").split("-");
+    dateEl.textContent = dp.length === 3
+      ? (Number(dp[1]) + "/" + Number(dp[2]) + "(" + weekdayKor(p.date) + ")")
+      : (p.date || "");
+    row1.appendChild(nameEl); row1.appendChild(dateEl);
+    item.appendChild(row1);
+
+    const row2 = document.createElement("div"); row2.className = "recent-row2";
+    const badge = document.createElement("span"); badge.className = "recent-resort";
+    badge.style.background = resortColor(p.resort);
+    badge.textContent = p.resort || "기타";
+    row2.appendChild(badge);
+    const slotEl = document.createElement("span"); slotEl.className = "recent-slot";
+    slotEl.textContent = p.slot || "미정";
+    row2.appendChild(slotEl);
+    item.appendChild(row2);
+
+    if (p.note) {
+      const noteEl = document.createElement("div"); noteEl.className = "recent-note";
+      noteEl.textContent = p.note;
+      item.appendChild(noteEl);
+    }
+
+    item.addEventListener("click", () => { jumpToPlanDate(p.date); });
+    return item;
+  }
+  function renderSearchResults() {
+    const input = document.getElementById("searchInput");
+    const box = document.getElementById("searchResults");
+    const clearBtn = document.getElementById("searchClear");
+    if (!input || !box) return;
+    const raw = input.value;
+    const q = raw.trim().toLowerCase();
+    if (clearBtn) clearBtn.style.display = raw.length > 0 ? "inline-flex" : "none";
+    if (!q) {
+      closeSearch(false);
+      return;
+    }
+    const res = searchHits(q);
+    const total = res.upcoming.length + res.past.length;
+    box.textContent = "";
+    const head = document.createElement("div");
+    head.className = "search-results-head";
+    head.textContent = "검색 결과 " + total + "건";
+    box.appendChild(head);
+    const list = document.createElement("div");
+    list.className = "search-results-list";
+    box.appendChild(list);
+    if (total === 0) {
+      const emp = document.createElement("div"); emp.className = "recent-empty";
+      emp.textContent = "'" + raw.trim() + "'에 해당하는 출격 일정이 없어요.";
+      list.appendChild(emp);
+    } else {
+      res.upcoming.forEach(p => list.appendChild(buildSearchItem(p, false)));
+      if (res.past.length > 0) {
+        const sep = document.createElement("div"); sep.className = "search-sep";
+        sep.textContent = "지난 출격";
+        list.appendChild(sep);
+        res.past.forEach(p => list.appendChild(buildSearchItem(p, true)));
+      }
+    }
+    box.style.display = "flex";
+    searchOpen = true;
+    input.setAttribute("aria-expanded", "true");
+  }
+  function closeSearch(blurInput) {
+    const box = document.getElementById("searchResults");
+    const input = document.getElementById("searchInput");
+    if (box) box.style.display = "none";
+    if (input) {
+      input.setAttribute("aria-expanded", "false");
+      if (blurInput) input.blur();
+    }
+    searchOpen = false;
+  }
+  function jumpToPlanDate(dateStr) {
+    const parts = String(dateStr || "").split("-").map(Number);
+    const idx = MONTHS.findIndex(m => m.year === parts[0] && m.month === parts[1]);
+    closeSearch(true);
+    if (idx < 0) return;
+    currentMonthIdx = idx;
+    selectedDate = dateStr;
+    activeFilter = "전체";
+    myOnly = false;
+    syncDraft();
+    render();
+    const detailCol = document.querySelector(".detail-col");
+    if (detailCol && detailCol.scrollIntoView) {
+      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      detailCol.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
   }
   function setBusy(v) {
     busy = v;
@@ -1023,6 +1285,8 @@ button, input { font: inherit; color: inherit; }
       b.addEventListener("click", () => { draftSlot = s; render(); });
       slotPicker.appendChild(b);
     });
+
+    if (searchOpen) renderSearchResults();
   }
 
   function unlock(code, silent) {
@@ -1088,6 +1352,39 @@ button, input { font: inherit; color: inherit; }
     if (closeBtn) closeBtn.addEventListener("click", () => closeRecent(true));
     if (ov) ov.addEventListener("click", e => { if (e.target === ov) closeRecent(true); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && recentOpen) closeRecent(true); });
+  })();
+
+  (function bindCopyAndSearch() {
+    const copyBtn = document.getElementById("copyDayBtn");
+    if (copyBtn) copyBtn.addEventListener("click", copyDaySummary);
+
+    const bar = document.getElementById("searchBar");
+    const input = document.getElementById("searchInput");
+    const box = document.getElementById("searchResults");
+    const clearBtn = document.getElementById("searchClear");
+    if (!bar || !input || !box) return;
+    input.addEventListener("input", renderSearchResults);
+    input.addEventListener("focus", () => { if (input.value.trim()) renderSearchResults(); });
+    input.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        closeSearch(true);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (searchOpen) {
+          const first = box.querySelector(".search-item");
+          if (first) first.click();
+        }
+      }
+    });
+    if (clearBtn) clearBtn.addEventListener("click", () => {
+      input.value = "";
+      clearBtn.style.display = "none";
+      closeSearch(false);
+      input.focus();
+    });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && searchOpen) closeSearch(false); });
+    document.addEventListener("click", e => { if (searchOpen && !bar.contains(e.target)) closeSearch(false); });
   })();
 
   function doAddMember() {
