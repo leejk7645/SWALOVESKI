@@ -680,7 +680,7 @@ button, input { font: inherit; color: inherit; }
         </div>
       </div>
       <button type="button" class="high1-day-btn" id="high1DayBtn" style="display:none;" aria-haspopup="dialog" aria-controls="high1Overlay">
-        <span class="high1-day-btn-main">🏔️ <span id="high1DayBtnText">하이원 원정 일정표</span></span>
+        <span class="high1-day-btn-main">🏔️ <span id="high1DayBtnText">하이원 원정</span></span>
         <span class="high1-day-btn-arrow">일정표 보기 ›</span>
       </button>
       <div id="detailRiders"></div>
@@ -1596,7 +1596,7 @@ button, input { font: inherit; color: inherit; }
       if (h1Idx !== undefined) {
         high1DayBtn.style.display = "flex";
         const h1Text = document.getElementById("high1DayBtnText");
-        if (h1Text) h1Text.textContent = HIGH1_TABS[h1Idx] + " 하이원 원정 일정표";
+        if (h1Text) h1Text.textContent = HIGH1_TABS[h1Idx] + " 하이원 원정";
       } else {
         high1DayBtn.style.display = "none";
       }
