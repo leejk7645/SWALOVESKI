@@ -194,6 +194,20 @@ button, input { font: inherit; color: inherit; }
   background: var(--surface-alt); color: var(--ink); font-size: 18px; line-height: 1; font-weight: 600; cursor: pointer;
 }
 .search-clear:hover, .search-clear:active { background: var(--line); }
+.search-filter-note {
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 6px; padding: 3px 6px 3px 11px; border-radius: 10px;
+  background: var(--surface-alt); border: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 700; color: var(--ink-muted); line-height: 1.5;
+  white-space: nowrap; overflow: hidden;
+}
+.search-filter-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.search-filter-clear {
+  flex-shrink: 0; min-height: 24px; padding: 0 9px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.search-filter-clear:hover, .search-filter-clear:active { background: var(--line); }
 .search-results {
   position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 45;
   display: none; flex-direction: column; overflow: hidden;
@@ -271,11 +285,13 @@ button, input { font: inherit; color: inherit; }
 .day-cell.today { box-shadow: inset 0 0 0 1.5px var(--today-ring); }
 .day-cell.selected { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .day-cell.has-me { background: var(--surface); }
+.day-cell.has-match { background: var(--surface); border-color: var(--accent); }
 .day-top { display: flex; align-items: center; justify-content: space-between; gap: 2px; }
 .day-num { font-size: 14px; font-weight: 700; line-height: 1; }
 .day-cell.sun .day-num { color: var(--danger); }
 .day-cell.sat .day-num { color: var(--accent); }
 .day-count { font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 6px; background: var(--ink); color: var(--surface); }
+.day-count.strong { font-size: 11.5px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
 .day-dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
 .mini-tag { font-size: 10px; font-weight: 700; color: #fff; padding: 1px 4px; border-radius: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .season-mark { font-size: 9px; font-weight: 700; color: var(--today-ring); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -523,6 +539,10 @@ button, input { font: inherit; color: inherit; }
       <span class="search-icon" aria-hidden="true">🔍</span>
       <input type="text" class="search-input" id="searchInput" placeholder="이름·스키장 검색 (예: 김홍규, 하이원)" autocomplete="off" enterkeyhint="search" aria-label="멤버·스키장 빠른 검색" aria-controls="searchResults" aria-expanded="false">
       <button type="button" class="search-clear" id="searchClear" aria-label="검색어 지우기" style="display:none;">×</button>
+    </div>
+    <div class="search-filter-note" id="searchFilterNote">
+      <span class="search-filter-text" id="searchFilterText"></span>
+      <button type="button" class="search-filter-clear" id="searchFilterClear" aria-label="검색 필터 해제">해제 ×</button>
     </div>
     <div class="search-results" id="searchResults" role="region" aria-label="검색 결과"></div>
   </div>
@@ -872,6 +892,29 @@ button, input { font: inherit; color: inherit; }
     }
   }
 
+  function matchesSearchQuery(plan, q) {
+    if (!q) return true;
+    const name = memberNameById(plan.memberId) || "";
+    const hay = [name, plan.resort || "", plan.slot || "", plan.note || ""].join(" ").toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
+  function classifySearchQuery(q) {
+    if (!q) return "";
+    const resortHit = RESORTS.some(r => r.id.toLowerCase().indexOf(q) >= 0)
+      || plans.some(p => String(p.resort || "").toLowerCase().indexOf(q) >= 0);
+    const exactResort = RESORTS.some(r => r.id.toLowerCase() === q);
+    const memberHit = members.some(m => String(m.name || "").toLowerCase().indexOf(q) >= 0);
+    if (resortHit && (exactResort || !memberHit)) return "resort";
+    if (memberHit) return "member";
+    if (resortHit) return "resort";
+    return "text";
+  }
+  function searchMatchedCount(q) {
+    if (!q) return 0;
+    let n = 0;
+    plans.forEach(p => { if (matchesSearchQuery(p, q)) n++; });
+    return n;
+  }
   function searchHits(q) {
     const nameMap = {};
     members.forEach(m => { nameMap[m.id] = m.name; });
@@ -884,10 +927,7 @@ button, input { font: inherit; color: inherit; }
       if (ds !== 0) return ds;
       return (nameMap[a.memberId] || a.memberId || "").localeCompare(nameMap[b.memberId] || b.memberId || "", "ko");
     };
-    const hits = plans.filter(p => {
-      const hay = [nameMap[p.memberId] || "", p.resort || "", p.slot || "", p.note || ""].join(" ").toLowerCase();
-      return hay.indexOf(q) >= 0;
-    });
+    const hits = plans.filter(p => matchesSearchQuery(p, q));
     const upcoming = hits.filter(p => String(p.date || "") >= today).sort(cmp);
     const past = hits.filter(p => String(p.date || "") < today).sort((a, b) => cmp(b, a));
     return { upcoming, past };
@@ -1106,6 +1146,14 @@ button, input { font: inherit; color: inherit; }
     members.forEach(m => { memberById[m.id] = m; });
     const pmap = plansMap();
     const meObj = memberById[meId];
+    const searchInputEl = document.getElementById("searchInput");
+    const searchRaw = searchInputEl ? String(searchInputEl.value || "").trim() : "";
+    const searchQ = searchRaw.toLowerCase();
+    const searchMode = searchQ ? classifySearchQuery(searchQ) : "";
+    if (searchQ) {
+      myOnly = false;
+      if (activeFilter !== "전체") activeFilter = "전체";
+    }
 
     document.getElementById("statTotal").textContent = String(plans.length);
     document.getElementById("meDisplay").textContent = meObj ? meObj.name + "님" : "멤버";
@@ -1159,23 +1207,29 @@ button, input { font: inherit; color: inherit; }
       const cell = document.createElement("button");
       cell.type = "button";
       const allPlans = pmap[ds] || [];
-      const shown = allPlans.filter(p =>
-        (activeFilter === "전체" || p.resort === activeFilter) &&
-        (!myOnly || p.memberId === meId)
-      );
+      const shown = searchQ
+        ? allPlans.filter(p => matchesSearchQuery(p, searchQ))
+        : allPlans.filter(p =>
+          (activeFilter === "전체" || p.resort === activeFilter) &&
+          (!myOnly || p.memberId === meId)
+        );
       const hasMe = shown.some(p => p.memberId === meId);
+      const hasMatch = Boolean(searchQ) && shown.length > 0;
 
       cell.className = "day-cell"
         + (dow === 0 ? " sun" : dow === 6 ? " sat" : "")
         + (ds === today ? " today" : "")
         + (ds === selectedDate ? " selected" : "")
-        + (hasMe ? " has-me" : "");
+        + (hasMe ? " has-me" : "")
+        + (hasMatch ? " has-match" : "");
 
       const top = document.createElement("div"); top.className = "day-top";
       const num = document.createElement("span"); num.className = "day-num"; num.textContent = String(d);
       top.appendChild(num);
       if (shown.length > 0) {
-        const cnt = document.createElement("span"); cnt.className = "day-count"; cnt.textContent = String(shown.length);
+        const cnt = document.createElement("span");
+        cnt.className = "day-count" + (searchQ && searchMode === "resort" ? " strong" : "");
+        cnt.textContent = String(shown.length);
         top.appendChild(cnt);
       }
       cell.appendChild(top);
@@ -1203,15 +1257,20 @@ button, input { font: inherit; color: inherit; }
 
     const detailRiders = document.getElementById("detailRiders");
     detailRiders.textContent = "";
-    const filteredDayPlans = (pmap[selectedDate] || []).filter(p =>
-      (activeFilter === "전체" || p.resort === activeFilter) &&
-      (!myOnly || p.memberId === meId)
-    );
+    const dayPlansAll = pmap[selectedDate] || [];
+    const filteredDayPlans = searchQ
+      ? dayPlansAll.filter(p => matchesSearchQuery(p, searchQ))
+      : dayPlansAll.filter(p =>
+        (activeFilter === "전체" || p.resort === activeFilter) &&
+        (!myOnly || p.memberId === meId)
+      );
     if (filteredDayPlans.length === 0) {
       const emp = document.createElement("div"); emp.className = "empty-state";
-      emp.textContent = myOnly
-        ? "이 날짜엔 내 출격 일정이 없어요. 아래에서 등록해 보세요!"
-        : "아직 출격 등록한 멤버가 없어요. 첫 번째로 깃발 꽂아보세요!";
+      emp.textContent = searchQ
+        ? "이 날짜엔 '" + searchRaw + "' 검색 결과가 없어요."
+        : (myOnly
+          ? "이 날짜엔 내 출격 일정이 없어요. 아래에서 등록해 보세요!"
+          : "아직 출격 등록한 멤버가 없어요. 첫 번째로 깃발 꽂아보세요!");
       detailRiders.appendChild(emp);
     } else {
       const wrap = document.createElement("div"); wrap.className = "group-list";
@@ -1286,6 +1345,18 @@ button, input { font: inherit; color: inherit; }
       slotPicker.appendChild(b);
     });
 
+    const filterNote = document.getElementById("searchFilterNote");
+    const filterText = document.getElementById("searchFilterText");
+    if (filterNote && filterText) {
+      if (searchQ) {
+        filterNote.style.display = "flex";
+        filterText.textContent = "필터 중: '" + searchRaw + "' · " + searchMatchedCount(searchQ) + "건";
+      } else {
+        filterNote.style.display = "none";
+        filterText.textContent = "";
+      }
+    }
+
     if (searchOpen) renderSearchResults();
   }
 
@@ -1323,6 +1394,13 @@ button, input { font: inherit; color: inherit; }
   document.getElementById("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlock(e.target.value.trim(), false); });
   document.getElementById("searchMember").addEventListener("input", renderPickList);
   document.getElementById("myOnlyBtn").addEventListener("click", () => {
+    const searchInputEl = document.getElementById("searchInput");
+    if (searchInputEl && searchInputEl.value.trim()) {
+      searchInputEl.value = "";
+      const sc = document.getElementById("searchClear");
+      if (sc) sc.style.display = "none";
+      closeSearch(false);
+    }
     if (!myOnly && !hasValidMe()) {
       showToast("먼저 본인 이름을 선택해 주세요");
       return;
@@ -1363,7 +1441,16 @@ button, input { font: inherit; color: inherit; }
     const box = document.getElementById("searchResults");
     const clearBtn = document.getElementById("searchClear");
     if (!bar || !input || !box) return;
-    input.addEventListener("input", renderSearchResults);
+    const onSearchInput = () => {
+      const q = input.value.trim();
+      if (q) {
+        myOnly = false;
+        if (activeFilter !== "전체") activeFilter = "전체";
+      }
+      renderSearchResults();
+      render();
+    };
+    input.addEventListener("input", onSearchInput);
     input.addEventListener("focus", () => { if (input.value.trim()) renderSearchResults(); });
     input.addEventListener("keydown", e => {
       if (e.key === "Escape") {
@@ -1371,18 +1458,19 @@ button, input { font: inherit; color: inherit; }
         closeSearch(true);
       } else if (e.key === "Enter") {
         e.preventDefault();
-        if (searchOpen) {
-          const first = box.querySelector(".search-item");
-          if (first) first.click();
-        }
+        closeSearch(true);
       }
     });
-    if (clearBtn) clearBtn.addEventListener("click", () => {
+    const clearSearchAll = (refocus) => {
       input.value = "";
       clearBtn.style.display = "none";
       closeSearch(false);
-      input.focus();
-    });
+      render();
+      if (refocus) input.focus();
+    };
+    if (clearBtn) clearBtn.addEventListener("click", () => clearSearchAll(true));
+    const filterClearBtn = document.getElementById("searchFilterClear");
+    if (filterClearBtn) filterClearBtn.addEventListener("click", () => clearSearchAll(true));
     document.addEventListener("keydown", e => { if (e.key === "Escape" && searchOpen) closeSearch(false); });
     document.addEventListener("click", e => { if (searchOpen && !bar.contains(e.target)) closeSearch(false); });
   })();
