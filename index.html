@@ -442,6 +442,41 @@ button, input { font: inherit; color: inherit; }
 .exit-actions { display: flex; gap: 8px; }
 .exit-actions .btn { flex: 1; }
 
+/* New Year greeting popup (auto-expires after 2027-01-01 KST) */
+.ny-modal {
+  position: relative; overflow: hidden;
+  width: 100%; max-width: 330px;
+  padding: 28px 22px 20px; text-align: center;
+  color: #f4f8ff;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 214, 120, 0.22) 0%, rgba(255, 214, 120, 0) 58%),
+    linear-gradient(160deg, #10294a 0%, #0a1b33 58%, #071427 100%);
+  border: 1px solid rgba(255, 214, 120, 0.55);
+  border-radius: 22px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  animation: recentPop 0.18s ease-out;
+}
+.ny-modal::before {
+  content: ""; position: absolute; inset: 6px; border-radius: 16px;
+  border: 1px solid rgba(255, 214, 120, 0.16); pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .ny-modal { animation: none; } }
+.ny-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: 999px;
+  background: rgba(255, 214, 120, 0.14); border: 1px solid rgba(255, 214, 120, 0.5);
+  color: #ffd978; font-size: 13px; font-weight: 800; letter-spacing: 0.02em;
+}
+.ny-body { margin: 16px 0 8px; font-size: 17px; font-weight: 800; line-height: 1.45; color: #ffffff; word-break: keep-all; }
+.ny-sub { margin: 0 0 20px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; color: rgba(232, 240, 252, 0.55); }
+.ny-actions { display: flex; gap: 8px; }
+.ny-actions .btn { flex: 1; min-height: 42px; padding: 0 8px; font-size: 13px; }
+.ny-btn-ghost { background: rgba(255, 255, 255, 0.07); color: #e8f0fc; border: 1px solid rgba(255, 255, 255, 0.22); }
+.ny-btn-primary { background: linear-gradient(180deg, #ffe08a 0%, #f2bf4a 100%); color: #1a2433; border: none; }
+.ny-btn-ghost:hover, .ny-btn-ghost:active { background: rgba(255, 255, 255, 0.14); }
+.ny-btn-primary:hover, .ny-btn-primary:active { filter: brightness(0.96); }
+.ny-btn-ghost:focus-visible, .ny-btn-primary:focus-visible { outline: 2px solid #ffd978; outline-offset: 2px; }
+
 /* High1 1/7~9 expedition schedule modal */
 .high1-modal {
   width: 100%; max-width: 480px; max-height: min(86vh, 720px);
@@ -748,6 +783,18 @@ button, input { font: inherit; color: inherit; }
   </div>
 </div>
 
+<div class="modal-overlay" id="newYearOverlay">
+  <div class="ny-modal" role="dialog" aria-modal="true" aria-labelledby="nyBody" aria-describedby="nySub">
+    <span class="ny-badge" id="nyBadge">👋 2026.12.31</span>
+    <p class="ny-body" id="nyBody">굿바이 2026! 남은 하루도 즐겁고 안전하게 ⛷️</p>
+    <p class="ny-sub" id="nySub">SWALOVESKI · 26/27 SEASON</p>
+    <div class="ny-actions">
+      <button type="button" class="btn ny-btn-ghost" id="nyDismiss">오늘 하루 안 보기</button>
+      <button type="button" class="btn ny-btn-primary" id="nyClose">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <canvas id="snowCanvas" aria-hidden="true"></canvas>
@@ -887,6 +934,9 @@ button, input { font: inherit; color: inherit; }
   let high1Opener = null;
   let searchOpen = false;
   let copyBtnTimer = null;
+  let newYearOpen = false;
+  let newYearShown = false;
+  let newYearKey = "";
 
   function resortColor(name) {
     const r = RESORTS.find(x => x.id === name);
@@ -1158,6 +1208,56 @@ button, input { font: inherit; color: inherit; }
     if (restoreFocus !== false && high1Opener && high1Opener.focus) {
       high1Opener.focus({ preventScroll: true });
     }
+  }
+  /* ---- New Year greeting popup (KST; only 2026-12-31 and 2027-01-01) ---- */
+  function kstDateStr(ms) {
+    const d = new Date((typeof ms === "number" ? ms : Date.now()) + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+  }
+  function newYearGreeting(dateKey) {
+    if (dateKey === "2026-12-31") {
+      return { badge: "👋 2026.12.31", body: "굿바이 2026! 남은 하루도 즐겁고 안전하게 ⛷️" };
+    }
+    if (dateKey === "2027-01-01") {
+      return { badge: "🎉 2027.01.01", body: "해피 뉴이어 2027! 올 시즌도 안라·즐라 하세요 🎉" };
+    }
+    return null;
+  }
+  function nyDismissKey(dateKey) { return "swaloveski_ny_dismiss_" + dateKey; }
+  function openNewYear(dateKey, greeting) {
+    const ov = document.getElementById("newYearOverlay");
+    if (!ov || newYearOpen) return;
+    newYearOpen = true;
+    newYearKey = dateKey;
+    const badge = document.getElementById("nyBadge");
+    const body = document.getElementById("nyBody");
+    if (badge) badge.textContent = greeting.badge;
+    if (body) body.textContent = greeting.body;
+    ov.classList.add("show");
+    document.body.style.overflow = "hidden";
+    const closeBtn = document.getElementById("nyClose");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function closeNewYear() {
+    if (!newYearOpen) return;
+    newYearOpen = false;
+    const ov = document.getElementById("newYearOverlay");
+    if (ov) {
+      ov.classList.remove("show");
+      if (document.activeElement && ov.contains(document.activeElement)) document.activeElement.blur();
+    }
+    document.body.style.overflow = "";
+  }
+  function maybeShowNewYear() {
+    if (newYearShown) return;
+    const key = kstDateStr();
+    const greeting = newYearGreeting(key);
+    if (!greeting) return;
+    newYearShown = true;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(nyDismissKey(key)) === "1"; } catch (e) {}
+    if (dismissed) return;
+    openNewYear(key, greeting);
   }
   function showToast(msg) {
     const el = document.getElementById("toast");
@@ -1432,6 +1532,7 @@ button, input { font: inherit; color: inherit; }
     document.getElementById("app").classList.add("show");
     syncDraft(preserveResort);
     render();
+    maybeShowNewYear();
   }
   function renderPickList() {
     const q = document.getElementById("searchMember").value.trim().toLowerCase();
@@ -2012,6 +2113,7 @@ button, input { font: inherit; color: inherit; }
     }, 600);
   }
   function handleBackStep() {
+    if (newYearOpen) { closeNewYear(); return; }
     if (exitOpen) { closeExit(true); return; }
     if (high1Open) { closeHigh1(true); return; }
     if (recentOpen) { closeRecent(true); return; }
@@ -2055,8 +2157,21 @@ button, input { font: inherit; color: inherit; }
     if (ov) ov.addEventListener("click", function (e) { if (e.target === ov) closeExit(true); });
   })();
 
+  (function bindNewYear() {
+    const ov = document.getElementById("newYearOverlay");
+    const closeBtn = document.getElementById("nyClose");
+    const dismissBtn = document.getElementById("nyDismiss");
+    if (closeBtn) closeBtn.addEventListener("click", function () { closeNewYear(); });
+    if (dismissBtn) dismissBtn.addEventListener("click", function () {
+      try { if (newYearKey) localStorage.setItem(nyDismissKey(newYearKey), "1"); } catch (e) {}
+      closeNewYear();
+    });
+    if (ov) ov.addEventListener("click", function (e) { if (e.target === ov) closeNewYear(); });
+  })();
+
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (newYearOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeNewYear(); return; }
     if (exitOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeExit(true); return; }
     if (high1Open) { e.preventDefault(); e.stopImmediatePropagation(); closeHigh1(true); return; }
     if (recentOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeRecent(true); return; }
