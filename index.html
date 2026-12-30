@@ -427,6 +427,21 @@ button, input { font: inherit; color: inherit; }
 .recent-note { font-size: 12.5px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-empty { padding: 30px 12px; text-align: center; color: var(--ink-muted); font-size: 14px; }
 
+/* Exit confirmation modal (Android/browser Back on clean main screen) */
+.exit-modal {
+  width: 100%; max-width: 340px;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.38);
+  padding: 22px 18px 16px; text-align: center;
+  animation: recentPop 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .exit-modal { animation: none; } }
+.exit-title { margin: 0 0 6px; font-size: 18px; font-weight: 800; line-height: 1.3; }
+.exit-desc { margin: 0 0 16px; font-size: 13px; color: var(--ink-muted); line-height: 1.45; }
+.exit-actions { display: flex; gap: 8px; }
+.exit-actions .btn { flex: 1; }
+
 /* High1 1/7~9 expedition schedule modal */
 .high1-modal {
   width: 100%; max-width: 480px; max-height: min(86vh, 720px);
@@ -719,6 +734,17 @@ button, input { font: inherit; color: inherit; }
     <div class="high1-tabs" id="high1Tabs" role="tablist" aria-label="일정표 탭"></div>
     <div class="high1-body" id="high1Body" role="tabpanel"></div>
     <div class="high1-foot">회비·계좌번호 및 객실 호수는 카톡 공지를 확인해 주세요.</div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="exitOverlay">
+  <div class="exit-modal" role="dialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitDesc">
+    <h2 class="exit-title" id="exitTitle">앱을 나가시겠습니까?</h2>
+    <p class="exit-desc" id="exitDesc">취소를 누르면 앱에 그대로 머무릅니다.</p>
+    <div class="exit-actions">
+      <button type="button" class="btn btn-primary" id="exitCancel">취소</button>
+      <button type="button" class="btn btn-ghost" id="exitConfirm">확인</button>
+    </div>
   </div>
 </div>
 
@@ -1882,6 +1908,166 @@ button, input { font: inherit; color: inherit; }
       .then(res => { setBusy(false); applyServerState(res, resortName + " 일정을 취소했어요"); })
       .catch(() => { setBusy(false); showToast("취소 실패 — 다시 시도해 주세요"); });
   });
+
+  /* ---- Back-button navigation guard + exit confirmation ---- */
+  const _GUARD_FLAG = "swaloveskiGuard";
+  const _homeMonthIdx = currentMonthIdx;
+  const _homeDate = selectedDate;
+  let exitOpen = false;
+  let exitOpener = null;
+  let allowExit = false;
+  let exitFallbackTimer = null;
+
+  function isGuardState(st) {
+    return !!(st && st[_GUARD_FLAG] === true);
+  }
+  function armGuard() {
+    if (allowExit) return;
+    try {
+      if (isGuardState(history.state)) return;
+      history.pushState({ swaloveskiGuard: true }, "");
+    } catch (e) {}
+  }
+  function ensureGuardOnGesture() {
+    if (allowExit) return;
+    try {
+      if (!isGuardState(history.state)) armGuard();
+    } catch (e) {}
+  }
+  (function initGuard() {
+    try {
+      if (!isGuardState(history.state)) {
+        if (!history.state) history.replaceState({ swaloveskiPage: true }, "");
+        history.pushState({ swaloveskiGuard: true }, "");
+      }
+    } catch (e) {}
+  })();
+
+  function todayMonthIdx() {
+    const today = todayStr();
+    return MONTHS.findIndex(m => m.year === Number(today.slice(0, 4)) && m.month === Number(today.slice(5, 7)));
+  }
+  function isHomeState() {
+    const tIdx = todayMonthIdx();
+    if (tIdx >= 0) return selectedDate === todayStr() && currentMonthIdx === tIdx;
+    return selectedDate === _homeDate && currentMonthIdx === _homeMonthIdx;
+  }
+  function goHome() {
+    const tIdx = todayMonthIdx();
+    if (tIdx >= 0) {
+      currentMonthIdx = tIdx;
+      selectedDate = todayStr();
+    } else {
+      currentMonthIdx = _homeMonthIdx;
+      selectedDate = _homeDate;
+    }
+    syncDraft();
+    render();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    } catch (e) {
+      window.scrollTo(0, 0);
+    }
+  }
+  function openExit(restoreFocus) {
+    const ov = document.getElementById("exitOverlay");
+    if (!ov || exitOpen) return;
+    if (restoreFocus) {
+      const ae = document.activeElement;
+      exitOpener = (ae && ae !== document.body && ae.focus) ? ae : null;
+    }
+    exitOpen = true;
+    ov.classList.add("show");
+    document.body.style.overflow = "hidden";
+    const cancelBtn = document.getElementById("exitCancel");
+    if (cancelBtn) cancelBtn.focus({ preventScroll: true });
+  }
+  function closeExit(restoreFocus) {
+    if (!exitOpen) return;
+    exitOpen = false;
+    const ov = document.getElementById("exitOverlay");
+    if (ov) ov.classList.remove("show");
+    document.body.style.overflow = "";
+    if (restoreFocus !== false && exitOpener && exitOpener.focus) {
+      exitOpener.focus({ preventScroll: true });
+    }
+    exitOpener = null;
+    armGuard();
+  }
+  function confirmExit() {
+    allowExit = true;
+    exitOpen = false;
+    exitOpener = null;
+    const ov = document.getElementById("exitOverlay");
+    if (ov) ov.classList.remove("show");
+    document.body.style.overflow = "";
+    clearTimeout(exitFallbackTimer);
+    try { history.go(-2); } catch (e) { try { history.back(); } catch (e2) {} }
+    exitFallbackTimer = setTimeout(function () {
+      if (typeof document !== "undefined" && !document.hidden) {
+        allowExit = false;
+        armGuard();
+      }
+    }, 600);
+  }
+  function handleBackStep() {
+    if (exitOpen) { closeExit(true); return; }
+    if (high1Open) { closeHigh1(true); return; }
+    if (recentOpen) { closeRecent(true); return; }
+    if (searchOpen) { closeSearch(false); return; }
+    const input = document.getElementById("searchInput");
+    if (input && input.value.trim()) {
+      input.value = "";
+      const clearBtn = document.getElementById("searchClear");
+      if (clearBtn) clearBtn.style.display = "none";
+      closeSearch(false);
+      render();
+      return;
+    }
+    if (myOnly) { myOnly = false; render(); return; }
+    if (!isHomeState()) { goHome(); return; }
+    openExit(true);
+  }
+
+  window.addEventListener("popstate", function () {
+    if (allowExit) return;
+    if (isGuardState(history.state)) return;
+    handleBackStep();
+    if (!allowExit) armGuard();
+  });
+  window.addEventListener("pageshow", function (e) {
+    if (e && e.persisted) {
+      allowExit = false;
+      clearTimeout(exitFallbackTimer);
+      armGuard();
+    }
+  });
+  document.addEventListener("pointerdown", ensureGuardOnGesture, true);
+  document.addEventListener("keydown", ensureGuardOnGesture, true);
+
+  (function bindExit() {
+    const ov = document.getElementById("exitOverlay");
+    const cancelBtn = document.getElementById("exitCancel");
+    const confirmBtn = document.getElementById("exitConfirm");
+    if (cancelBtn) cancelBtn.addEventListener("click", function () { closeExit(true); });
+    if (confirmBtn) confirmBtn.addEventListener("click", confirmExit);
+    if (ov) ov.addEventListener("click", function (e) { if (e.target === ov) closeExit(true); });
+  })();
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (exitOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeExit(true); return; }
+    if (high1Open) { e.preventDefault(); e.stopImmediatePropagation(); closeHigh1(true); return; }
+    if (recentOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeRecent(true); return; }
+    if (searchOpen) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const input = document.getElementById("searchInput");
+      closeSearch(document.activeElement === input);
+      return;
+    }
+  }, true);
 
   if (accessCode) {
     unlock(accessCode, true);
