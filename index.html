@@ -176,6 +176,29 @@ button, input { font: inherit; color: inherit; }
 .snowlift-link:active { background: var(--surface-alt); }
 .snowlift-arrow { flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 
+/* High1 1/7~9 expedition schedule shortcut */
+.high1-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 9px 14px; margin: 0 0 10px; border-radius: 12px;
+  border: 1px solid rgba(107, 63, 160, 0.38);
+  background: linear-gradient(135deg, rgba(107, 63, 160, 0.10) 0%, rgba(61, 149, 255, 0.06) 100%), var(--surface);
+  color: var(--ink); text-align: left; font-size: 13px; font-weight: 700; text-decoration: none; box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.high1-link:hover { border-color: var(--r-high1); }
+.high1-link:active { background: var(--surface-alt); }
+.high1-arrow { flex-shrink: 0; font-size: 11.5px; font-weight: 700; color: var(--r-high1); white-space: nowrap; }
+.high1-day-btn {
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 40px; padding: 0 12px; margin: 0 0 12px; border-radius: 12px;
+  border: 1px solid rgba(107, 63, 160, 0.42);
+  background: linear-gradient(135deg, rgba(107, 63, 160, 0.12) 0%, rgba(61, 149, 255, 0.07) 100%);
+  color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer; text-align: left;
+}
+.high1-day-btn:active { background: var(--surface-alt); }
+.high1-day-btn-main { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.high1-day-btn-arrow { flex-shrink: 0; font-size: 11.5px; font-weight: 800; color: var(--r-high1); white-space: nowrap; }
+
 /* Quick search (members / resorts / slots / notes) */
 .search-bar { position: relative; margin: 0 0 10px; }
 .search-field {
@@ -404,6 +427,94 @@ button, input { font: inherit; color: inherit; }
 .recent-note { font-size: 12.5px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-empty { padding: 30px 12px; text-align: center; color: var(--ink-muted); font-size: 14px; }
 
+/* High1 1/7~9 expedition schedule modal */
+.high1-modal {
+  width: 100%; max-width: 480px; max-height: min(86vh, 720px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.38);
+  animation: recentPop 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) { .high1-modal { animation: none; } }
+.high1-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 13px 12px 11px 16px; border-bottom: 1px solid var(--line); flex-shrink: 0;
+  background: linear-gradient(135deg, rgba(107, 63, 160, 0.14) 0%, rgba(61, 149, 255, 0.08) 100%);
+}
+.high1-title { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.25; min-width: 0; }
+.high1-tabs {
+  display: flex; gap: 6px; padding: 10px 12px; flex-shrink: 0;
+  border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.high1-tab {
+  flex: 1 1 auto; min-height: 36px; padding: 0 8px; border-radius: 999px;
+  border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
+  font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.high1-tab.active { background: var(--r-high1); border-color: var(--r-high1); color: #ffffff; }
+.high1-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.high1-body {
+  overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  padding: 12px; min-height: 0; display: flex; flex-direction: column; gap: 8px;
+}
+.high1-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 4px 0; }
+.high1-day-name { font-size: 14.5px; font-weight: 800; }
+.high1-note {
+  padding: 9px 12px; border-radius: 12px; background: var(--surface-alt); border: 1px solid var(--line);
+  font-size: 12px; font-weight: 600; color: var(--ink-muted); line-height: 1.45;
+}
+.tl-row {
+  display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px 8px 9px;
+  border-radius: 11px; border: 1px solid var(--line); border-left: 3px solid var(--line);
+  background: var(--bg);
+}
+.tl-row.hl {
+  border-color: rgba(107, 63, 160, 0.32); border-left-color: var(--r-high1);
+  background: linear-gradient(90deg, rgba(107, 63, 160, 0.14) 0%, rgba(107, 63, 160, 0.03) 100%);
+}
+.tl-time {
+  flex: 0 0 82px; padding-top: 1px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 700; letter-spacing: -0.02em;
+  color: var(--ink-muted); white-space: nowrap;
+}
+.tl-row.hl .tl-time { color: var(--r-high1); }
+.tl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.tl-row.hl .tl-title { font-weight: 800; }
+.tl-sub { font-size: 12px; line-height: 1.45; color: var(--ink-muted); word-break: keep-all; }
+.tl-sub strong { color: var(--ink); font-weight: 800; }
+.high1-info-card {
+  padding: 11px 12px; border-radius: 13px; background: var(--bg); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 5px;
+}
+.high1-info-k { font-size: 11.5px; font-weight: 800; color: var(--r-high1); letter-spacing: 0.02em; }
+.high1-info-t { font-size: 13.5px; font-weight: 800; line-height: 1.35; }
+.high1-info-d { font-size: 12.5px; color: var(--ink-muted); line-height: 1.5; word-break: keep-all; }
+.high1-info-d strong { color: var(--ink); font-weight: 700; }
+.high1-link-btn {
+  display: inline-flex; align-items: center; justify-content: center; align-self: flex-start;
+  min-height: 36px; padding: 0 14px; margin-top: 3px; border-radius: 10px;
+  border: 1px solid rgba(107, 63, 160, 0.45); background: var(--surface); color: var(--r-high1);
+  font-size: 12.5px; font-weight: 800; text-decoration: none;
+}
+.high1-link-btn:active { background: var(--surface-alt); }
+.high1-pool-list { display: flex; flex-direction: column; gap: 5px; }
+.high1-pool-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 12.5px; padding-top: 5px; border-top: 1px solid var(--line);
+}
+.high1-pool-row:first-child { border-top: none; padding-top: 0; }
+.high1-pool-k { font-weight: 800; white-space: nowrap; }
+.high1-pool-v { color: var(--ink-muted); text-align: right; }
+.high1-pool-v strong { color: var(--ink); }
+.high1-foot {
+  flex-shrink: 0; padding: 8px 14px 10px; border-top: 1px solid var(--line);
+  font-size: 10.5px; line-height: 1.4; color: var(--ink-muted); text-align: center;
+  background: var(--surface);
+}
+
 /* KakaoTalk in-app browser banner */
 .kakao-banner {
   position: sticky; top: 0; z-index: 70;
@@ -533,6 +644,7 @@ button, input { font: inherit; color: inherit; }
   </div>
 
   <a class="snowlift-link" href="https://snowlift.org/" target="_blank" rel="noopener noreferrer"><span>📹 CCTV · 날씨 · 슬로프 오픈현황</span><span class="snowlift-arrow">snowlift.org ↗</span></a>
+  <button type="button" class="high1-link" id="high1OpenBtn" aria-haspopup="dialog" aria-controls="high1Overlay"><span>🏔️ 1/7~9 하이원 원정 일정표</span><span class="high1-arrow">열기 ›</span></button>
 
   <div class="search-bar" id="searchBar">
     <div class="search-field">
@@ -567,6 +679,10 @@ button, input { font: inherit; color: inherit; }
           <button type="button" class="mini-btn copy-btn" id="copyDayBtn" aria-label="이 날 출격 현황 카톡 공유용 복사">복사</button>
         </div>
       </div>
+      <button type="button" class="high1-day-btn" id="high1DayBtn" style="display:none;" aria-haspopup="dialog" aria-controls="high1Overlay">
+        <span class="high1-day-btn-main">🏔️ <span id="high1DayBtnText">하이원 원정 일정표</span></span>
+        <span class="high1-day-btn-arrow">일정표 보기 ›</span>
+      </button>
       <div id="detailRiders"></div>
       <div class="form-section">
         <span class="form-label" id="myFormLabel">내 출격 계획 등록</span>
@@ -591,6 +707,18 @@ button, input { font: inherit; color: inherit; }
       <button type="button" class="recent-close" id="recentClose" aria-label="닫기">×</button>
     </div>
     <div class="recent-list" id="recentList"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="high1Overlay">
+  <div class="high1-modal" role="dialog" aria-modal="true" aria-labelledby="high1Title">
+    <div class="high1-head">
+      <h2 class="high1-title" id="high1Title">🏔️ 1/7~9 하이원 원정 일정표</h2>
+      <button type="button" class="recent-close" id="high1Close" aria-label="닫기">×</button>
+    </div>
+    <div class="high1-tabs" id="high1Tabs" role="tablist" aria-label="일정표 탭"></div>
+    <div class="high1-body" id="high1Body" role="tabpanel"></div>
+    <div class="high1-foot">회비·계좌번호 및 객실 호수는 카톡 공지를 확인해 주세요.</div>
   </div>
 </div>
 
@@ -636,6 +764,81 @@ button, input { font: inherit; color: inherit; }
     "2026-12-25": "성탄절",
     "2027-01-01": "신정"
   };
+  const HIGH1_DAY_TABS = { "2027-01-07": 0, "2027-01-08": 1, "2027-01-09": 2 };
+  const HIGH1_TABS = ["1/7(목)", "1/8(금)", "1/9(토)", "숙소·카풀"];
+  const HIGH1_SCHEDULE = [
+    {
+      name: "1/7(목) · 번개 / 1박 합주",
+      note: "번개/1박 개별이동 및 라이딩 (번개 12명, 1박 19명 기준)",
+      rows: [
+        { time: "06:00", title: "개별 & 카풀 이동" },
+        { time: "08:50", title: "스키베이스 / 개인준비 / 리프트권 구입" },
+        { time: "09:00~12:00", title: "오전 라이딩", hl: true },
+        { time: "11:00", title: "중발대 출발" },
+        { time: "12:00", title: "점심식사" },
+        { time: "13:00~16:30", title: "오후 라이딩", hl: true },
+        { time: "15:00", title: "후발대 출발" },
+        { time: "16:00~18:00", title: "정설 타임 · 숙소 이동 (개인 정비)", sub: "휴식 & 저녁식사 (식당 or 숙소)" },
+        { time: "18:00~22:00", title: "야간 라이딩 · 숙소 배정", hl: true },
+        { time: "21:00", title: "번개 단체사진 (탑 or 마운틴)", sub: "야간 멤버 정리", hl: true },
+        { time: "23:00", title: "힐콘도 (객실 3 배정) · 정리 및 취침" },
+        { time: "00:00", title: "취침 (동·호수 당일 안내)" }
+      ]
+    },
+    {
+      name: "1/8(금) · 1박 원정 메인",
+      rows: [
+        { time: "06:00", title: "선발대 출발 · 개별 & 카풀 이동" },
+        { time: "08:50", title: "1차 단체사진 (마운틴)", sub: "스키베이스 / 개인준비 / 리프트권 구입", hl: true },
+        { time: "09:00~12:00", title: "오전 라이딩", sub: "곤돌라 단체탑승(아땡 출발) → **단체사진 (하이원탑)** → 제우스2 단체라이딩 → 그룹별 라이딩", hl: true },
+        { time: "11:00", title: "중발대 출발" },
+        { time: "12:00", title: "점심식사 · 식사장소 자율", sub: "**티타임 (하이원탑 3F) 음료 지원**", hl: true },
+        { time: "13:00~16:30", title: "오후 라이딩", sub: "초급/중급/상급 그룹별 라이딩 · 원포인트, 포메이션, 영상촬영", hl: true },
+        { time: "15:00", title: "후발대 출발" },
+        { time: "16:00~18:00", title: "정설 타임 · 숙소 이동 (개인 정비)", sub: "휴식 & 저녁식사 (식당)" },
+        { time: "18:00", title: "2차 단체사진 (마운틴)", hl: true },
+        { time: "18:00~22:00", title: "야간 라이딩", hl: true },
+        { time: "19:00~", title: "뒷풀이", sub: "영상리뷰 / 기술소개 / 고민상담", hl: true },
+        { time: "21:00", title: "야간 멤버 정리" },
+        { time: "23:00", title: "힐콘도 (객실 4 배정) · 정리 및 취침" },
+        { time: "00:00", title: "취침 (동·호수 당일 안내)" }
+      ]
+    },
+    {
+      name: "1/9(토) · 원정 2일차 · 복귀",
+      rows: [
+        { time: "06:00", title: "기상 및 정리 · 아침식사 (컵라면, 햇반)" },
+        { time: "08:50", title: "숙소 정리 / 체크아웃 / 라이딩 준비", sub: "스키베이스 / 개인준비 / 리프트권 구입" },
+        { time: "09:00~12:00", title: "오전 라이딩 (그룹별)", sub: "곤돌라 단체탑승(아땡 출발) → **단체사진 (하이원탑)** → 그룹별 라이딩", hl: true },
+        { time: "11:00", title: "귀가 중발대" },
+        { time: "12:00", title: "점심식사 (스키장 내 or 정선 맛집)" },
+        { time: "13:00~", title: "오후 라이딩 (자율)", hl: true },
+        { time: "15:00", title: "귀가 후발대" }
+      ]
+    }
+  ];
+  const HIGH1_INFO = {
+    overview: { title: "26/27시즌 스와러브스키 번개 & 1박 원정", place: "하이원", period: "2027년 1월 7일(목) ~ 9일(토)" },
+    stay: {
+      name: "하이원리조트 힐콘도",
+      address: "강원 정선군 고한읍 하이원길 424",
+      rooms: "7일 객실 3 / 8일 객실 4",
+      roomsNote: "동·호수는 당일 안내",
+      link: "https://www.high1.com/hotelIncondo/contents.do?key=2052"
+    },
+    carpool: {
+      fee: "편도 1.5만 / 왕복 3만",
+      out: [
+        { car: "출발 1호차", driver: "김승오", riders: "이재우" },
+        { car: "출발 2호차", driver: "이재광", riders: "김홍규" }
+      ],
+      back: [
+        { car: "귀가 1호차", driver: "김승오", riders: "이재우" },
+        { car: "귀가 2호차", driver: "윤위영", riders: "김홍규" }
+      ]
+    },
+    contact: "김승오 회장님"
+  };
   const _now = new Date();
   const _initMonthIdx = MONTHS.findIndex(m => m.year === _now.getFullYear() && m.month === (_now.getMonth() + 1));
   const _todayIso = _now.getFullYear() + "-" + String(_now.getMonth() + 1).padStart(2, "0") + "-" + String(_now.getDate()).padStart(2, "0");
@@ -653,6 +856,9 @@ button, input { font: inherit; color: inherit; }
   let busy = false;
   let toastTimer = null;
   let recentOpen = false;
+  let high1Open = false;
+  let high1Tab = 0;
+  let high1Opener = null;
   let searchOpen = false;
   let copyBtnTimer = null;
 
@@ -796,6 +1002,135 @@ button, input { font: inherit; color: inherit; }
     if (restoreFocus !== false) {
       const statBtn = document.getElementById("statTotalBtn");
       if (statBtn) statBtn.focus({ preventScroll: true });
+    }
+  }
+  function appendRichText(parent, text) {
+    const parts = String(text || "").split("**");
+    parts.forEach((part, i) => {
+      if (!part) return;
+      if (i % 2 === 1) {
+        const st = document.createElement("strong");
+        st.textContent = part;
+        parent.appendChild(st);
+      } else {
+        parent.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+  function renderHigh1Info(bodyEl) {
+    const info = HIGH1_INFO;
+    const ov = document.createElement("div"); ov.className = "high1-info-card";
+    const k1 = document.createElement("span"); k1.className = "high1-info-k"; k1.textContent = "원정 개요";
+    const t1 = document.createElement("div"); t1.className = "high1-info-t"; t1.textContent = info.overview.title;
+    const d1 = document.createElement("div"); d1.className = "high1-info-d";
+    appendRichText(d1, "**" + info.overview.place + "** · " + info.overview.period);
+    ov.appendChild(k1); ov.appendChild(t1); ov.appendChild(d1);
+    bodyEl.appendChild(ov);
+
+    const st = document.createElement("div"); st.className = "high1-info-card";
+    const k2 = document.createElement("span"); k2.className = "high1-info-k"; k2.textContent = "숙소";
+    const t2 = document.createElement("div"); t2.className = "high1-info-t"; t2.textContent = info.stay.name;
+    const d2 = document.createElement("div"); d2.className = "high1-info-d"; d2.textContent = info.stay.address;
+    const d2b = document.createElement("div"); d2b.className = "high1-info-d";
+    appendRichText(d2b, "방 배정: **" + info.stay.rooms + "** (" + info.stay.roomsNote + ")");
+    const link = document.createElement("a"); link.className = "high1-link-btn";
+    link.href = info.stay.link; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.textContent = "힐콘도 안내 보기 ↗";
+    st.appendChild(k2); st.appendChild(t2); st.appendChild(d2); st.appendChild(d2b); st.appendChild(link);
+    bodyEl.appendChild(st);
+
+    const cp = document.createElement("div"); cp.className = "high1-info-card";
+    const k3 = document.createElement("span"); k3.className = "high1-info-k"; k3.textContent = "카풀 차량 정보";
+    const fee = document.createElement("div"); fee.className = "high1-info-d";
+    appendRichText(fee, "카풀비: **" + info.carpool.fee + "**");
+    cp.appendChild(k3); cp.appendChild(fee);
+    const list = document.createElement("div"); list.className = "high1-pool-list";
+    info.carpool.out.concat(info.carpool.back).forEach(c => {
+      const row = document.createElement("div"); row.className = "high1-pool-row";
+      const k = document.createElement("span"); k.className = "high1-pool-k"; k.textContent = c.car;
+      const v = document.createElement("span"); v.className = "high1-pool-v";
+      appendRichText(v, "**" + c.driver + "** (동승: " + c.riders + ")");
+      row.appendChild(k); row.appendChild(v);
+      list.appendChild(row);
+    });
+    cp.appendChild(list);
+    bodyEl.appendChild(cp);
+
+    const ct = document.createElement("div"); ct.className = "high1-info-card";
+    const k4 = document.createElement("span"); k4.className = "high1-info-k"; k4.textContent = "문의";
+    const t4 = document.createElement("div"); t4.className = "high1-info-t"; t4.textContent = info.contact;
+    ct.appendChild(k4); ct.appendChild(t4);
+    bodyEl.appendChild(ct);
+  }
+  function renderHigh1() {
+    const tabsEl = document.getElementById("high1Tabs");
+    const bodyEl = document.getElementById("high1Body");
+    if (!tabsEl || !bodyEl) return;
+    tabsEl.textContent = "";
+    HIGH1_TABS.forEach((label, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = "high1Tab" + idx;
+      b.className = "high1-tab" + (idx === high1Tab ? " active" : "");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", idx === high1Tab ? "true" : "false");
+      b.setAttribute("aria-controls", "high1Body");
+      b.textContent = label;
+      b.addEventListener("click", () => { high1Tab = idx; renderHigh1(); });
+      tabsEl.appendChild(b);
+    });
+    bodyEl.textContent = "";
+    bodyEl.setAttribute("aria-labelledby", "high1Tab" + high1Tab);
+    if (high1Tab < HIGH1_SCHEDULE.length) {
+      const day = HIGH1_SCHEDULE[high1Tab];
+      const head = document.createElement("div"); head.className = "high1-day-head";
+      const nameEl = document.createElement("span"); nameEl.className = "high1-day-name"; nameEl.textContent = day.name;
+      head.appendChild(nameEl);
+      bodyEl.appendChild(head);
+      if (day.note) {
+        const noteEl = document.createElement("div"); noteEl.className = "high1-note"; noteEl.textContent = day.note;
+        bodyEl.appendChild(noteEl);
+      }
+      day.rows.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "tl-row" + (r.hl ? " hl" : "");
+        const timeEl = document.createElement("span"); timeEl.className = "tl-time"; timeEl.textContent = r.time;
+        const main = document.createElement("div"); main.className = "tl-main";
+        const titleEl = document.createElement("div"); titleEl.className = "tl-title"; titleEl.textContent = r.title;
+        main.appendChild(titleEl);
+        if (r.sub) {
+          const subEl = document.createElement("div"); subEl.className = "tl-sub";
+          appendRichText(subEl, r.sub);
+          main.appendChild(subEl);
+        }
+        row.appendChild(timeEl); row.appendChild(main);
+        bodyEl.appendChild(row);
+      });
+    } else {
+      renderHigh1Info(bodyEl);
+    }
+    bodyEl.scrollTop = 0;
+  }
+  function openHigh1(tabIdx, opener) {
+    const ov = document.getElementById("high1Overlay");
+    if (!ov) return;
+    high1Open = true;
+    high1Tab = (typeof tabIdx === "number" && tabIdx >= 0 && tabIdx < HIGH1_TABS.length) ? tabIdx : 0;
+    high1Opener = opener || null;
+    renderHigh1();
+    ov.classList.add("show");
+    document.body.style.overflow = "hidden";
+    const closeBtn = document.getElementById("high1Close");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function closeHigh1(restoreFocus) {
+    if (!high1Open) return;
+    high1Open = false;
+    const ov = document.getElementById("high1Overlay");
+    if (ov) ov.classList.remove("show");
+    document.body.style.overflow = "";
+    if (restoreFocus !== false && high1Opener && high1Opener.focus) {
+      high1Opener.focus({ preventScroll: true });
     }
   }
   function showToast(msg) {
@@ -1255,6 +1590,18 @@ button, input { font: inherit; color: inherit; }
     document.getElementById("detailDateTitle").textContent = sm + "월 " + sd + "일 (" + weekdayKor(selectedDate) + ")";
     document.getElementById("detailSeasonTag").textContent = SPECIAL_DATES[selectedDate] || "";
 
+    const high1DayBtn = document.getElementById("high1DayBtn");
+    if (high1DayBtn) {
+      const h1Idx = HIGH1_DAY_TABS[selectedDate];
+      if (h1Idx !== undefined) {
+        high1DayBtn.style.display = "flex";
+        const h1Text = document.getElementById("high1DayBtnText");
+        if (h1Text) h1Text.textContent = HIGH1_TABS[h1Idx] + " 하이원 원정 일정표";
+      } else {
+        high1DayBtn.style.display = "none";
+      }
+    }
+
     const detailRiders = document.getElementById("detailRiders");
     detailRiders.textContent = "";
     const dayPlansAll = pmap[selectedDate] || [];
@@ -1430,6 +1777,25 @@ button, input { font: inherit; color: inherit; }
     if (closeBtn) closeBtn.addEventListener("click", () => closeRecent(true));
     if (ov) ov.addEventListener("click", e => { if (e.target === ov) closeRecent(true); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && recentOpen) closeRecent(true); });
+  })();
+
+  (function bindHigh1() {
+    const openBtn = document.getElementById("high1OpenBtn");
+    const dayBtn = document.getElementById("high1DayBtn");
+    const ov = document.getElementById("high1Overlay");
+    const closeBtn = document.getElementById("high1Close");
+    if (openBtn) openBtn.addEventListener("click", () => {
+      const idx = HIGH1_DAY_TABS[selectedDate];
+      openHigh1(idx === undefined ? 0 : idx, openBtn);
+    });
+    if (dayBtn) dayBtn.addEventListener("click", () => {
+      const idx = HIGH1_DAY_TABS[selectedDate];
+      if (idx === undefined) return;
+      openHigh1(idx, dayBtn);
+    });
+    if (closeBtn) closeBtn.addEventListener("click", () => closeHigh1(true));
+    if (ov) ov.addEventListener("click", e => { if (e.target === ov) closeHigh1(true); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && high1Open) closeHigh1(true); });
   })();
 
   (function bindCopyAndSearch() {
