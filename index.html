@@ -842,20 +842,21 @@ button, input { font: inherit; color: inherit; }
   const HIGH1_SCHEDULE = [
     {
       name: "1/7(목) · 번개 / 1박 합류",
-      note: "번개/1박 개별이동 및 라이딩 (번개 12명, 1박 19명 기준)",
+      note: "번개/1박 개별이동 및 라이딩 (번개 14명, 1박 19명 기준) · 장보기: 하나로마트 정선농협남면점",
       rows: [
         { time: "06:00", title: "개별 & 카풀 이동" },
+        { time: "08:40~", title: "아테나 탑승: 오전 08:40~ / 야간 17:40~", hl: true },
         { time: "08:50", title: "스키베이스 / 개인준비 / 리프트권 구입" },
-        { time: "09:00~12:00", title: "오전 라이딩", hl: true },
+        { time: "08:30~12:00", title: "오전 라이딩", hl: true },
         { time: "11:00", title: "중발대 출발" },
         { time: "12:00", title: "점심식사" },
-        { time: "13:00~16:30", title: "오후 라이딩", hl: true },
+        { time: "13:30~16:00", title: "오후 라이딩", hl: true },
         { time: "15:00", title: "후발대 출발" },
-        { time: "16:00~18:00", title: "정설 타임 · 숙소 이동 (개인 정비)", sub: "휴식 & 저녁식사 (식당 or 숙소)" },
-        { time: "18:00~22:00", title: "야간 라이딩 · 숙소 배정", hl: true },
+        { time: "16:00~17:30", title: "정설 타임 · 숙소 이동 (개인 정비)", sub: "휴식 & 저녁식사 (식당 or 숙소)" },
+        { time: "17:30~22:00", title: "야간 라이딩 · 숙소 배정", hl: true },
         { time: "21:00", title: "번개 단체사진 (탑 or 마운틴)", sub: "야간 멤버 정리", hl: true },
-        { time: "23:00", title: "힐콘도 (객실 3 배정) · 정리 및 취침" },
-        { time: "00:00", title: "취침 (동·호수 당일 안내)" }
+        { time: "22:00", title: "힐콘도 (객실 1, 2, 3 배정) · 정리 및 취침" },
+        { time: "23:00", title: "취침 (동·호수 당일 안내)" }
       ]
     },
     {
@@ -863,18 +864,18 @@ button, input { font: inherit; color: inherit; }
       rows: [
         { time: "06:00", title: "선발대 출발 · 개별 & 카풀 이동" },
         { time: "08:50", title: "1차 단체사진 (마운틴)", sub: "스키베이스 / 개인준비 / 리프트권 구입", hl: true },
-        { time: "09:00~12:00", title: "오전 라이딩", sub: "곤돌라 단체탑승(아땡 출발) → **단체사진 (하이원탑)** → 제우스2 단체라이딩 → 그룹별 라이딩", hl: true },
+        { time: "08:30~12:00", title: "오전 라이딩", sub: "곤돌라 단체탑승(아땡 출발) → **단체사진 (하이원탑)** → 제우스2 단체라이딩 → 그룹별 라이딩", hl: true },
         { time: "11:00", title: "중발대 출발" },
         { time: "12:00", title: "점심식사 · 식사장소 자율", sub: "**티타임 (하이원탑 3F) 음료 지원**", hl: true },
-        { time: "13:00~16:30", title: "오후 라이딩", sub: "초급/중급/상급 그룹별 라이딩 · 원포인트, 포메이션, 영상촬영", hl: true },
+        { time: "13:30~16:00", title: "오후 라이딩", sub: "초급/중급/상급 그룹별 라이딩 · 원포인트, 포메이션, 영상촬영", hl: true },
         { time: "15:00", title: "후발대 출발" },
-        { time: "16:00~18:00", title: "정설 타임 · 숙소 이동 (개인 정비)", sub: "휴식 & 저녁식사 (식당)" },
+        { time: "16:00~17:30", title: "정설 타임 · 숙소 이동 (개인 정비)", sub: "휴식 & 저녁식사 (식당)" },
         { time: "18:00", title: "2차 단체사진 (마운틴)", hl: true },
-        { time: "18:00~22:00", title: "야간 라이딩", hl: true },
+        { time: "17:30~22:00", title: "야간 라이딩", hl: true },
         { time: "19:00~", title: "뒷풀이", sub: "영상리뷰 / 기술소개 / 고민상담", hl: true },
         { time: "21:00", title: "야간 멤버 정리" },
-        { time: "23:00", title: "힐콘도 (객실 4 배정) · 정리 및 취침" },
-        { time: "00:00", title: "취침 (동·호수 당일 안내)" }
+        { time: "22:00", title: "힐콘도 (객실 1, 2, 3 배정) · 정리 및 취침" },
+        { time: "23:00", title: "취침 (동·호수 당일 안내)" }
       ]
     },
     {
@@ -882,7 +883,7 @@ button, input { font: inherit; color: inherit; }
       rows: [
         { time: "06:00", title: "기상 및 정리 · 아침식사 (컵라면, 햇반)" },
         { time: "08:50", title: "숙소 정리 / 체크아웃 / 라이딩 준비", sub: "스키베이스 / 개인준비 / 리프트권 구입" },
-        { time: "09:00~12:00", title: "오전 라이딩 (그룹별)", sub: "곤돌라 단체탑승(아땡 출발) → **단체사진 (하이원탑)** → 그룹별 라이딩", hl: true },
+        { time: "08:30~12:00", title: "오전 라이딩 (그룹별)", sub: "곤돌라 단체탑승(아땡 출발) → **단체사진 (하이원탑)** → 그룹별 라이딩", hl: true },
         { time: "11:00", title: "귀가 중발대" },
         { time: "12:00", title: "점심식사 (스키장 내 or 정선 맛집)" },
         { time: "13:00~", title: "오후 라이딩 (자율)", hl: true },
@@ -895,7 +896,7 @@ button, input { font: inherit; color: inherit; }
     stay: {
       name: "하이원리조트 힐콘도",
       address: "강원 정선군 고한읍 하이원길 424",
-      rooms: "7일 객실 3 / 8일 객실 4",
+      rooms: "7일·8일 객실 1, 2, 3 (총 3실)",
       roomsNote: "동·호수는 당일 안내",
       link: "https://www.high1.com/hotelIncondo/contents.do?key=2052"
     },
@@ -903,11 +904,13 @@ button, input { font: inherit; color: inherit; }
       fee: "편도 1.5만 / 왕복 3만",
       out: [
         { car: "출발 1호차", driver: "김승오", riders: "이재우" },
-        { car: "출발 2호차", driver: "이재광", riders: "김홍규" }
+        { car: "출발 2호차", driver: "이재광", riders: "김홍규" },
+        { car: "출발 3호차", driver: "김문경", riders: "선윤지" }
       ],
       back: [
         { car: "귀가 1호차", driver: "김승오", riders: "이재우" },
-        { car: "귀가 2호차", driver: "윤위영", riders: "김홍규" }
+        { car: "귀가 2호차", driver: "이재광", riders: "김홍규" },
+        { car: "귀가 3호차", driver: "신성규 or 구정우", riders: "선윤지" }
       ]
     },
     contact: "김승오 회장님"
