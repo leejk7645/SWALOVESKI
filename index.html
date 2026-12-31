@@ -90,6 +90,14 @@ button, input { font: inherit; color: inherit; }
 .gate-banner-text p { margin: 2px 0 0; font-size: 12px; opacity: 0.92; }
 .gate-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 .gate-err { color: var(--danger); font-size: 13px; font-weight: 600; min-height: 18px; }
+.pick-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.pick-head-title { font-size: 13px; font-weight: 700; color: var(--ink-muted); min-width: 0; }
+.pick-back-btn {
+  flex-shrink: 0; min-height: 36px; padding: 0 13px;
+  color: var(--ink); font-weight: 700; border-color: var(--accent);
+}
 .pick-list {
   max-height: 248px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px; padding: 2px 0;
@@ -658,6 +666,10 @@ button, input { font: inherit; color: inherit; }
     </div>
 
     <div class="gate-body" id="stepPick" style="display:none;">
+      <div class="pick-head" id="pickHead" style="display:none;">
+        <span class="pick-head-title">변경할 본인 이름을 선택해 주세요</span>
+        <button type="button" class="mini-btn pick-back-btn" id="pickBackBtn" aria-label="이름 변경 취소하고 돌아가기">돌아가기</button>
+      </div>
       <input type="text" class="input" id="searchMember" placeholder="본인 이름 검색 (한 번만 선택하면 기억돼요)" autocomplete="off">
       <div class="pick-list" id="pickList"></div>
       <div class="pick-divider">
@@ -940,6 +952,8 @@ button, input { font: inherit; color: inherit; }
   let newYearOpen = false;
   let newYearShown = false;
   let newYearKey = "";
+  let pickReturnAllowed = false;
+  let pickReturnScrollY = 0;
 
   function resortColor(name) {
     const r = RESORTS.find(x => x.id === name);
@@ -1516,21 +1530,51 @@ button, input { font: inherit; color: inherit; }
   function hasValidMe() {
     return Boolean(meId && members.some(m => m.id === meId));
   }
+  function isPickVisible() {
+    const gate = document.getElementById("gate");
+    const stepPick = document.getElementById("stepPick");
+    return !!(gate && gate.style.display !== "none" && stepPick && stepPick.style.display !== "none");
+  }
+  function setPickHeadVisible(v) {
+    const pickHead = document.getElementById("pickHead");
+    if (pickHead) pickHead.style.display = v ? "flex" : "none";
+  }
   function openGateStep(step) {
+    const prevScroll = (step === "pick" && hasValidMe()) ? (window.scrollY || 0) : 0;
     document.getElementById("app").classList.remove("show");
     document.getElementById("gate").style.display = "flex";
     if (step === "pick") {
+      pickReturnAllowed = hasValidMe();
+      pickReturnScrollY = pickReturnAllowed ? prevScroll : 0;
       document.getElementById("stepCode").style.display = "none";
       document.getElementById("stepPick").style.display = "flex";
-      document.getElementById("gateSub").textContent = "처음 한 번만 본인 이름을 선택해 주세요";
+      setPickHeadVisible(pickReturnAllowed);
+      document.getElementById("gateSub").textContent = pickReturnAllowed ? "변경할 본인 이름을 선택해 주세요" : "처음 한 번만 본인 이름을 선택해 주세요";
       renderPickList();
     } else {
+      pickReturnAllowed = false;
+      pickReturnScrollY = 0;
+      setPickHeadVisible(false);
       document.getElementById("stepCode").style.display = "flex";
       document.getElementById("stepPick").style.display = "none";
       document.getElementById("gateSub").textContent = "멤버 전용 · 입장 코드를 입력해 주세요";
     }
   }
+  function closeMemberPicker() {
+    if (!pickReturnAllowed) return;
+    pickReturnAllowed = false;
+    setPickHeadVisible(false);
+    document.getElementById("gate").style.display = "none";
+    document.getElementById("app").classList.add("show");
+    document.body.style.overflow = "";
+    render();
+    try { window.scrollTo(0, pickReturnScrollY); } catch (e) {}
+    pickReturnScrollY = 0;
+  }
   function openApp(preserveResort) {
+    pickReturnAllowed = false;
+    pickReturnScrollY = 0;
+    setPickHeadVisible(false);
     document.getElementById("gate").style.display = "none";
     document.getElementById("app").classList.add("show");
     syncDraft(preserveResort);
@@ -1870,6 +1914,7 @@ button, input { font: inherit; color: inherit; }
   document.getElementById("unlockBtn").addEventListener("click", () => unlock(document.getElementById("codeInput").value.trim(), false));
   document.getElementById("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") unlock(e.target.value.trim(), false); });
   document.getElementById("searchMember").addEventListener("input", renderPickList);
+  document.getElementById("pickBackBtn").addEventListener("click", function () { closeMemberPicker(); });
   document.getElementById("myOnlyBtn").addEventListener("click", () => {
     const searchInputEl = document.getElementById("searchInput");
     if (searchInputEl && searchInputEl.value.trim()) {
@@ -2116,6 +2161,7 @@ button, input { font: inherit; color: inherit; }
     }, 600);
   }
   function handleBackStep() {
+    if (pickReturnAllowed && isPickVisible()) { closeMemberPicker(); return; }
     if (newYearOpen) { closeNewYear(); return; }
     if (exitOpen) { closeExit(true); return; }
     if (high1Open) { closeHigh1(true); return; }
@@ -2174,6 +2220,7 @@ button, input { font: inherit; color: inherit; }
 
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (pickReturnAllowed && isPickVisible()) { e.preventDefault(); e.stopImmediatePropagation(); closeMemberPicker(); return; }
     if (newYearOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeNewYear(); return; }
     if (exitOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeExit(true); return; }
     if (high1Open) { e.preventDefault(); e.stopImmediatePropagation(); closeHigh1(true); return; }
