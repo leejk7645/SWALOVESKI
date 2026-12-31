@@ -356,8 +356,8 @@ button, input { font: inherit; color: inherit; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
 }
 .pick-btn.active { color: #fff; border-color: transparent; }
-.slot-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.slot-btn { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; }
+.slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.slot-btn { min-height: 40px; padding: 0 6px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .slot-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .form-actions { display: flex; gap: 8px; margin-top: 10px; }
 .form-actions .btn-primary { flex: 1; }
@@ -825,7 +825,7 @@ button, input { font: inherit; color: inherit; }
     { id: "오투", colorVar: "--r-o2" },
     { id: "기타", colorVar: "--r-etc" }
   ];
-  const SLOTS = ["오전", "오후", "주간", "야간", "미정"];
+  const SLOTS = ["오전", "오후", "주간", "오후야간", "야간", "미정"];
   const MONTHS = [
     { year: 2026, month: 12, label: "12월" },
     { year: 2027, month: 1, label: "1월" },
