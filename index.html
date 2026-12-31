@@ -2033,7 +2033,7 @@ button, input { font: inherit; color: inherit; }
     } catch (e) {}
   }
   function ensureGuardOnGesture() {
-    if (allowExit) return;
+    if (allowExit || exitOpen) return;
     try {
       if (!isGuardState(history.state)) armGuard();
     } catch (e) {}
@@ -2107,11 +2107,11 @@ button, input { font: inherit; color: inherit; }
     if (ov) ov.classList.remove("show");
     document.body.style.overflow = "";
     clearTimeout(exitFallbackTimer);
-    try { history.go(-2); } catch (e) { try { history.back(); } catch (e2) {} }
+    try { window.close(); } catch (e) {}
+    try { history.back(); } catch (e) {}
     exitFallbackTimer = setTimeout(function () {
       if (typeof document !== "undefined" && !document.hidden) {
-        allowExit = false;
-        armGuard();
+        showToast("뒤로가기를 한 번 더 누르면 앱이 종료됩니다");
       }
     }, 600);
   }
@@ -2139,7 +2139,7 @@ button, input { font: inherit; color: inherit; }
     if (allowExit) return;
     if (isGuardState(history.state)) return;
     handleBackStep();
-    if (!allowExit) armGuard();
+    if (!allowExit && !exitOpen) armGuard();
   });
   window.addEventListener("pageshow", function (e) {
     if (e && e.persisted) {
